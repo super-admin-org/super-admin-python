@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="glass-card">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-gray-200/30">
+        <h1 class="text-sm font-semibold text-gray-700">{{ page.title }} <span class="text-gray-400 font-normal">({{ page.routes|length }}{% if page.routes|length != page.total %} of {{ page.total }}{% endif %})</span></h1>
+        <form method="GET" class="flex flex-wrap items-center gap-2" data-manual="filter">
+            {% if page.wanted.sort %}<input type="hidden" name="sort" value="{{ page.wanted.sort }}">{% endif %}
+            <select name="method" class="glass-select text-sm" style="width: 9rem" aria-label="Method">
+                <option value="">Any method</option>
+                {% for name in page.methods %}<option{% if name == page.wanted.method %} selected{% endif %}>{{ name }}</option>{% endfor %}
+            </select>
+            <input type="search" name="path" value="{{ page.wanted.path }}" placeholder="Path" aria-label="Path" class="glass-input text-sm" style="width: 10rem">
+            <input type="search" name="name" value="{{ page.wanted.name }}" placeholder="Name" aria-label="Name" class="glass-input text-sm" style="width: 10rem">
+            <input type="search" name="handler" value="{{ page.wanted.handler }}" placeholder="Handler" aria-label="Handler" class="glass-input text-sm" style="width: 10rem">
+            <button type="submit" class="glass-btn glass-btn-secondary text-sm"><i class="icon-search"></i><span class="sr-only">Filter</span></button>
+        </form>
+    </div>
+    <div class="relative overflow-x-auto">
+        <table class="glass-table text-sm" data-manual="routes">
+            <thead>
+                <tr>
+                    <th>Method</th>
+                    <th><a href="{{ page.sort_url }}" class="inline-flex items-center gap-1 hover:text-gray-900">Path <i class="{% if page.wanted.sort == "path" %}icon-sort-up{% elif page.wanted.sort == "-path" %}icon-sort-down{% else %}icon-sort text-gray-300{% endif %}"></i></a></th>
+                    <th>Name</th>
+                    <th>Handler</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for route in page.routes %}
+                <tr>
+                    <td class="whitespace-nowrap">{% for one in route.methods %}<span class="badge {{ one.badge }} mr-1">{{ one.name }}</span>{% endfor %}</td>
+                    <td class="font-mono break-all">{{ route.path }}</td>
+                    <td class="font-mono text-xs break-all">{{ route.name }}</td>
+                    <td class="font-mono text-xs break-all">{{ route.handler }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center text-gray-400 py-8">No routes match.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

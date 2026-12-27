@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% block content %}
+{% import "fields.html" as fields %}
+<div class="glass-card">
+    <div class="flex items-center justify-between px-5 py-3 border-b border-gray-200/30">
+        <h1 class="text-sm font-semibold text-gray-700">{{ page.title }}</h1>
+        {% if page.back %}<a href="{{ page.back }}" class="glass-btn glass-btn-secondary text-sm"><i class="icon-list"></i> List</a>{% endif %}
+    </div>
+    {% if page.error %}<div class="glass-alert-danger mx-5 mt-5" role="alert">{{ page.error }}</div>{% endif %}
+    {# A browser can't point at a field in a closed tab, so then only the server checks. #}
+    <form method="POST" action="{{ page.action }}"{% if page.uploads %} enctype="multipart/form-data"{% endif %}{% if page.folded %} novalidate{% endif %} class="p-5 space-y-4">
+        <div hidden><input type="hidden" name="_token" value="{{ panel.csrf }}">{% if page.method %}<input type="hidden" name="_method" value="{{ page.method }}">{% endif %}{% for id in page.following %}<input type="hidden" name="_next" value="{{ id }}">{% endfor %}</div>
+        <div class="space-y-4" data-manual="fields">{% for child in page.nodes %}{{ fields.node(child) }}{% endfor %}</div>
+        {% if page.note %}<p class="text-xs text-gray-500">{{ page.note }}</p>{% endif %}
+        <div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 pt-2">
+            {% if page.after|length %}
+            <fieldset class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600" data-manual="after-save">
+                <legend class="sr-only">After saving</legend>
+                <span class="text-gray-500" aria-hidden="true">After saving:</span>
+                {% for choice in page.after %}<label class="flex items-center gap-1.5"><input type="radio" name="_after" value="{{ choice.value }}"{% if choice.selected %} checked{% endif %}> {{ choice.label }}</label>{% endfor %}
+            </fieldset>
+            {% endif %}
+            <div class="flex gap-2">
+                {% if page.back %}<a href="{{ page.back }}" class="glass-btn glass-btn-secondary">Cancel</a>{% endif %}
+                <button type="submit" class="glass-btn glass-btn-primary" data-manual="save">{% if page.following|length %}Save and edit the next ({{ page.following|length }} left){% else %}Save{% endif %}</button>
+            </div>
+        </div>
+    </form>
+</div>
+<script src="{{ panel.assets }}/super-admin-form.js?v={{ panel.version }}" defer></script>
+{% if page.icons %}<script src="{{ panel.assets }}/super-admin-icon-picker.js?v={{ panel.version }}" defer></script>{% endif %}
+{% endblock %}

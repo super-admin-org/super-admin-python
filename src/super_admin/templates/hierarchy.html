@@ -1,0 +1,29 @@
+{# The settings of the user hierarchy and the tree of users, above the list of users. #}
+<details class="glass-card mb-4" data-manual="hierarchy">
+    <summary class="cursor-pointer select-none px-5 py-3 text-sm font-semibold text-gray-700"><i class="icon-sitemap mr-2"></i> Hierarchy settings</summary>
+    <div class="grid grid-cols-1 gap-6 px-5 pb-5 pt-2 lg:grid-cols-3">
+        <form method="POST" action="{{ page.hierarchy.action }}" class="space-y-4 lg:col-span-2">
+            <input type="hidden" name="_token" value="{{ panel.csrf }}"><input type="hidden" name="_method" value="PUT">
+            {% for s in page.hierarchy.switches %}
+            <div>
+                <label for="hierarchy-{{ s.name }}" class="text-sm font-medium text-gray-700">{{ s.label }}</label>
+                <select id="hierarchy-{{ s.name }}" name="{{ s.name }}" class="glass-select w-full mt-1">
+                    <option value="1"{% if s.on %} selected{% endif %}>On</option>
+                    <option value="0"{% if not s.on %} selected{% endif %}>Off</option>
+                </select>
+                <p class="text-xs text-gray-500 mt-1">{{ s.help }}</p>
+            </div>
+            {% endfor %}
+            <p class="text-xs text-gray-500">These are the defaults. Each user can have values of their own in the user form.</p>
+            <button type="submit" class="glass-btn glass-btn-primary text-sm"><i class="icon-save"></i> Save</button>
+        </form>
+        <div class="text-sm text-gray-700">
+            <h2 class="font-semibold">User tree</h2>
+            {% if page.hierarchy.large %}<p class="mt-2 text-gray-500">The tree is not shown for more than 500 users.</p>
+            {% else %}<ul class="mt-2 max-h-96 space-y-1 overflow-y-auto">
+                {% for one in page.hierarchy.tree %}<li style="padding-left: {{ one.indent }}rem"><i class="{% if one.depth %}icon-user{% else %}icon-users{% endif %} text-gray-400 mr-1" aria-hidden="true"></i> <a href="{{ page.hierarchy.users }}/{{ one.id }}/edit" class="text-primary-600 hover:underline">{{ one.name }}</a></li>
+                {% endfor %}
+            </ul>{% endif %}
+        </div>
+    </div>
+</details>

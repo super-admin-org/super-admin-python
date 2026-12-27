@@ -1,0 +1,22 @@
+{% extends "layout.html" %}
+{% block content %}
+{% import "fields.html" as fields %}
+{% import "cells.html" as cells %}
+<div class="glass-card">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-gray-200/30">
+        <h1 class="text-sm font-semibold text-gray-700">{{ page.title }}</h1>
+        <div class="flex flex-wrap items-center gap-2">
+            {% for a in page.actions %}{{ cells.button(a, page.id, "text-sm") }}{% endfor %}
+            <a href="{{ page.back }}" class="glass-btn glass-btn-secondary text-sm" data-manual="list"><i class="icon-list"></i> List</a>
+            {% if page.edit %}<a href="{{ page.edit }}" class="glass-btn glass-btn-primary text-sm" data-manual="edit"><i class="icon-edit"></i> Edit</a>{% endif %}
+        </div>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="glass-table"><tbody>
+            {% for field in page.fields %}<tr><td class="font-semibold">{{ field.label }}</td><td class="whitespace-pre-line">{{ field.value }}</td></tr>{% endfor %}
+        </tbody></table>
+    </div>
+</div>
+{{ cells.action_forms(page.actions, panel.csrf, fields) }}
+{% if page.scripts %}<script src="{{ panel.assets }}/super-admin-form.js?v={{ panel.version }}" defer></script><script src="{{ panel.assets }}/super-admin-icon-picker.js?v={{ panel.version }}" defer></script>{% endif %}
+{% endblock %}

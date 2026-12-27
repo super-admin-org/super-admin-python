@@ -1,0 +1,58 @@
+{% extends "layout.html" %}
+{% block content %}
+{% set result = page.result %}
+<div class="glass-card mb-4">
+    <form method="POST" action="{{ page.action }}" class="p-5 space-y-3">
+        <input type="hidden" name="_token" value="{{ panel.csrf }}">
+        <h1 class="text-sm font-semibold text-gray-700">{{ page.title }}</h1>
+        <div class="flex flex-wrap items-center gap-3">
+            <label for="connection" class="text-sm font-medium text-gray-700">Connection</label>
+            <select id="connection" name="connection" class="glass-select text-sm" style="width: 14rem">
+                {% for name in page.connections %}<option value="{{ name }}"{% if name == page.connection %} selected{% endif %}>{{ name }}</option>{% endfor %}
+            </select>
+            <span class="text-xs text-gray-500">End a query with <code>\G</code> to show each row as a list.</span>
+        </div>
+        <label for="sql" class="sr-only">Statement</label>
+        <textarea id="sql" name="sql" rows="5" spellcheck="false" placeholder="select * from admin_users" class="glass-input w-full font-mono text-sm">{{ page.sql }}</textarea>
+        <div class="flex justify-end">
+            <button type="submit" class="glass-btn glass-btn-primary text-sm" data-manual="run"><i class="icon-play"></i> Run</button>
+        </div>
+    </form>
+</div>
+
+{% if result %}
+<div class="glass-card" data-sql-result>
+    {% if result.error %}
+    <div class="p-5"><div class="glass-alert-danger" role="alert"><pre class="whitespace-pre-wrap break-all font-mono text-sm">{{ result.error }}</pre></div></div>
+    {% elif not result.columns|length %}
+    <div class="p-5 font-mono text-sm text-gray-700">{% if result.changed < 0 %}Done{% else %}Done, {{ result.changed }} {% if result.changed == 1 %}row{% else %}rows{% endif %} changed{% endif %} ({{ result.took }})</div>
+    {% elif not result.rows|length %}
+    <div class="p-5 font-mono text-sm text-gray-700">No rows ({{ result.took }})</div>
+    {% elif result.vertical %}
+    <div class="p-5 space-y-4">
+        {% for row in result.rows %}
+        <div>
+            <div class="text-xs text-gray-400 font-mono">*************************** {{ loop.index }}. row ***************************</div>
+            <dl class="font-mono text-sm">
+                {% for cell in row %}<div class="flex gap-3"><dt class="shrink-0 text-gray-500">{{ result.columns[loop.index0] }}:</dt><dd class="min-w-0 whitespace-pre-wrap break-all{% if cell.empty %} text-gray-400 italic{% endif %}">{{ cell.text }}</dd></div>{% endfor %}
+            </dl>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="relative overflow-x-auto">
+        <table class="glass-table font-mono text-sm">
+            <thead><tr>{% for name in result.columns %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+            <tbody>
+                {% for row in result.rows %}<tr>{% for cell in row %}<td class="whitespace-pre-wrap break-all{% if cell.empty %} text-gray-400 italic{% endif %}">{{ cell.text }}</td>{% endfor %}</tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+    {% if not result.error and result.rows|length %}
+    <div class="px-5 py-3 border-t border-gray-200/30 text-xs text-gray-500">{{ result.rows|length }} {% if result.rows|length == 1 %}row{% else %}rows{% endif %} ({{ result.took }}){% if result.more %}. There are more: the page shows the first {{ result.rows|length }}.{% endif %}</div>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

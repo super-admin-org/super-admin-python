@@ -1,0 +1,92 @@
+{# One widget. Its contents are HTML already, or text that is escaped here. #}
+{% if w.kind == "text" %}
+<p class="text-sm text-gray-700 whitespace-pre-line">{{ w.text }}</p>
+{% elif w.kind == "row" %}
+<div class="{{ w.style }}">{% for cell in w.cells %}{% if cell.content %}<div class="min-w-0 {{ cell.style }}">{{ cell.content }}</div>{% endif %}{% endfor %}</div>
+{% elif w.kind == "box" %}
+{% if w.collapsible %}
+<details class="glass-card widget-box"{% if not w.collapsed %} open{% endif %}>
+    <summary class="flex items-center justify-between px-5 py-3 cursor-pointer"><span class="text-sm font-semibold text-gray-700">{{ w.title }}</span><i class="icon-chevron-down text-xs text-gray-400" aria-hidden="true"></i></summary>
+{% else %}
+<div class="glass-card widget-box">
+    {% if w.title %}<h2 class="px-5 py-3 text-sm font-semibold text-gray-700">{{ w.title }}</h2>{% endif %}
+{% endif %}
+    <div class="widget-box-body{% if w.title %} border-t border-gray-200/30{% endif %}">{{ w.content }}</div>
+    {% if w.footer %}<div class="px-5 py-3 border-t border-gray-200/30 text-sm text-gray-600">{{ w.footer }}</div>{% endif %}
+{% if w.collapsible %}</details>{% else %}</div>{% endif %}
+{% elif w.kind == "info_box" %}
+<div class="glass-card h-full flex flex-col overflow-hidden">
+    <div class="p-4 flex items-center gap-4 flex-1">
+        {% if w.icon %}<div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl shrink-0 {{ w.style }}"><i class="{{ w.icon }}" aria-hidden="true"></i></div>{% endif %}
+        <div class="min-w-0">
+            <div class="text-2xl font-bold text-gray-800">{{ w.value }}</div>
+            <div class="text-sm text-gray-500">{{ w.title }}</div>
+        </div>
+    </div>
+    {% if w.url %}<a href="{{ w.url }}" class="block px-4 py-2 border-t border-gray-200/30 text-sm text-primary-600 no-underline hover:bg-white/40" aria-label="{{ w.link }}: {{ w.title }}">{{ w.link }} <i class="icon-arrow-circle-right ml-1" aria-hidden="true"></i></a>{% endif %}
+</div>
+{% elif w.kind == "table" %}
+<div class="widget-table relative overflow-x-auto">
+    <table class="glass-table">
+        {% if w.headers|length %}<thead><tr>{% for header in w.headers %}<th>{{ header }}</th>{% endfor %}</tr></thead>{% endif %}
+        <tbody>
+            {% for cells in w.rows %}<tr>{% for cell in cells %}<td>{{ cell }}</td>{% endfor %}</tr>
+            {% else %}<tr><td colspan="{{ w.span }}" class="text-center text-gray-400 py-8">{{ w.empty }}</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% elif w.kind == "tabs" %}
+<div class="glass-card overflow-hidden">
+    <nav class="glass-tabs px-5 pt-3 overflow-x-auto">
+        {% for tab in w.tabs %}{% if tab.url %}<a href="{{ tab.url }}" class="glass-tab no-underline">{{ tab.title }}</a>
+        {% else %}<a href="#{{ tab.id }}" class="glass-tab no-underline{% if tab.active %} active{% endif %}" data-sa-toggle="tab" aria-selected="{% if tab.active %}true{% else %}false{% endif %}" aria-controls="{{ tab.id }}">{{ tab.title }}</a>{% endif %}{% endfor %}
+    </nav>
+    <div>
+        {% for tab in w.tabs %}{% if not tab.url %}<div id="{{ tab.id }}" class="tab-pane widget-box-body{% if tab.active %} active{% else %} hidden{% endif %}">{{ tab.content }}</div>{% endif %}{% endfor %}
+    </div>
+</div>
+{% elif w.kind == "alert" %}
+<div class="{{ w.style }}" role="alert">
+    <i class="{{ w.icon }} mt-0.5" aria-hidden="true"></i>
+    <div class="flex-1 min-w-0">
+        {% if w.title %}<div class="font-semibold">{{ w.title }}</div>{% endif %}
+        {% if w.text %}<div class="text-sm whitespace-pre-line">{{ w.text }}</div>{% endif %}
+    </div>
+    {% if w.dismissible %}<button type="button" class="opacity-60 hover:opacity-100" aria-label="Dismiss" onclick="this.closest('[role=alert]').remove()"><i class="icon-times"></i></button>{% endif %}
+</div>
+{% elif w.kind == "callout" %}
+<div class="callout {{ w.style }}">
+    {% if w.title %}<div class="font-semibold">{{ w.title }}</div>{% endif %}
+    {% if w.text %}<div class="text-sm whitespace-pre-line">{{ w.text }}</div>{% endif %}
+</div>
+{% elif w.kind == "carousel" %}
+<section class="glass-card widget-carousel" id="{{ w.id }}" data-widget-carousel aria-roledescription="carousel" aria-label="{% if w.title %}{{ w.title }}{% else %}Pictures{% endif %}">
+    {% if w.title %}<h2 class="px-5 py-3 text-sm font-semibold text-gray-700 border-b border-gray-200/30">{{ w.title }}</h2>{% endif %}
+    {% if w.slides|length %}
+    <div class="relative p-4">
+        {% for slide in w.slides %}
+        <figure class="widget-carousel-slide" data-carousel-slide{% if not loop.first %} hidden{% endif %} aria-roledescription="slide" aria-label="{{ loop.index }} of {{ w.slides|length }}">
+            <img src="{{ slide.image }}" alt="{{ slide.caption }}" loading="lazy" class="mx-auto w-auto max-w-full rounded-lg object-contain" style="height: {{ w.height }}px">
+            {% if slide.caption %}<figcaption class="mt-2 text-center text-sm text-gray-600">{{ slide.caption }}</figcaption>{% endif %}
+        </figure>
+        {% endfor %}
+        {% if w.slides|length > 1 %}
+        <div class="mt-3 flex items-center justify-center gap-3">
+            <button type="button" class="glass-btn glass-btn-secondary glass-btn-sm" data-carousel-move="-1" aria-controls="{{ w.id }}" aria-label="Previous picture"><i class="icon-chevron-left"></i></button>
+            <span class="text-xs tabular-nums text-gray-500" data-carousel-at aria-live="polite">1 / {{ w.slides|length }}</span>
+            <button type="button" class="glass-btn glass-btn-secondary glass-btn-sm" data-carousel-move="1" aria-controls="{{ w.id }}" aria-label="Next picture"><i class="icon-chevron-right"></i></button>
+        </div>
+        {% endif %}
+    </div>
+    {% else %}<p class="px-5 py-4 text-sm text-gray-400">No pictures yet.</p>{% endif %}
+</section>
+{% elif w.kind == "collapse" %}
+<div class="glass-card widget-collapse">
+    {% for item in w.tabs %}
+    <details name="{{ w.id }}" class="widget-collapse-item"{% if item.active %} open{% endif %}>
+        <summary class="flex items-center justify-between px-5 py-3 cursor-pointer text-sm font-semibold text-gray-700">{{ item.title }}<i class="icon-chevron-down text-xs text-gray-400" aria-hidden="true"></i></summary>
+        <div class="widget-box-body border-t border-gray-200/30">{{ item.content }}</div>
+    </details>
+    {% endfor %}
+</div>
+{% endif %}

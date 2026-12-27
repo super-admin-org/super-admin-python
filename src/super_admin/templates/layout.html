@@ -1,0 +1,64 @@
+{# Page shell. These templates are shared by the Python (Jinja2) and Node (Nunjucks) editions: use only syntax both understand. #}
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ panel.csrf }}">
+    <title>{{ page.title }} | {{ panel.title }}</title>
+    <link rel="stylesheet" href="{{ panel.assets }}/super-admin.css?v={{ panel.version }}">
+    {% for url in panel.styles %}<link rel="stylesheet" href="{{ url }}">{% endfor %}
+    <script src="{{ panel.assets }}/super-admin-js.js?v={{ panel.version }}" defer></script>
+    {% for url in panel.scripts %}<script src="{{ url }}" defer></script>{% endfor %}
+</head>
+<body class="glass-bg antialiased">
+    <div class="flex">
+        <aside id="sidebar" class="glass-sidebar fixed top-0 left-0 z-50 h-full w-[260px] flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 glass-scrollbar overflow-y-auto">
+            <div class="flex items-center h-16 px-5 border-b border-white/[0.08] flex-shrink-0">
+                <a href="{{ panel.home }}" class="flex items-center gap-2 text-white no-underline">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-sm font-bold shadow-glow">SA</div>
+                    <span class="text-lg font-semibold sidebar-title">{{ panel.title }}</span>
+                </a>
+            </div>
+            <nav class="flex-1 px-2 py-3 overflow-y-auto glass-scrollbar" aria-label="Main">
+                <ul class="space-y-0.5" id="menu">{% include "menu.html" %}</ul>
+            </nav>
+            <div class="px-4 py-3 border-t border-white/[0.08] text-xs text-gray-500 flex-shrink-0">Super Admin v{{ panel.version }}</div>
+        </aside>
+        <div class="flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-300 lg:ml-[260px]" id="main-content">
+            <header class="glass-header sticky top-0 z-40 px-4 lg:px-6">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center gap-3">
+                        <button id="menu-toggle" type="button" class="p-2 rounded-lg text-gray-500 hover:bg-white/50 hover:text-gray-700 transition-colors lg:hidden" aria-label="Toggle navigation" onclick="document.getElementById('sidebar').classList.toggle('-translate-x-full')">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                        </button>
+                        {% if panel.navbar.left %}<div class="flex items-center gap-2">{{ panel.navbar.left }}</div>{% endif %}
+                    </div>
+                    <div class="flex items-center gap-3">
+                    {% if panel.navbar.right %}<div class="flex items-center gap-2">{{ panel.navbar.right }}</div>{% endif %}
+                    {% if panel.manual %}<a href="#page-manual" class="p-2 rounded-lg text-gray-500 hover:bg-white/50 hover:text-primary-600 transition-colors" title="How to use this page" data-manual-open><i class="icon-question-circle text-lg" aria-hidden="true"></i><span class="sr-only">How to use this page</span></a>{% endif %}
+                    <div class="dropdown">
+                        <button type="button" id="user-menu" data-sa-toggle="dropdown" aria-expanded="false" class="flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-primary-600"><span>{{ panel.user }}</span> <i class="icon-angle-down text-xs"></i></button>
+                        <div class="dropdown-menu dropdown-menu-end hidden">
+                            <a href="{{ panel.setting }}" class="dropdown-item"><i class="icon-user"></i> User setting</a>
+                            <a href="{{ panel.two_factor }}" class="dropdown-item"><i class="icon-shield-alt"></i> Two-factor login</a>
+                            <form method="POST" action="{{ panel.logout }}">
+                                <input type="hidden" name="_token" value="{{ panel.csrf }}">
+                                <button type="submit" class="dropdown-item w-full text-left"><i class="icon-sign-out-alt"></i> Log out</button>
+                            </form>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+            </header>
+            <main id="main" class="flex-1 p-4 lg:p-6">
+                {% if panel.notice %}<div class="glass-alert-success mb-4" role="status">{{ panel.notice }}</div>{% endif %}
+                {% if panel.problem %}<div class="glass-alert-danger mb-4" role="alert">{{ panel.problem }}</div>{% endif %}
+                {% block content %}{% endblock %}
+                {% if panel.manual %}{% include "manual.html" %}{% endif %}
+            </main>
+            <footer class="px-6 py-3 text-xs text-gray-500"><a href="https://super-admin.org/" target="_blank" rel="noopener" class="hover:text-primary-600 hover:underline">Super Admin</a> v{{ panel.version }}</footer>
+        </div>
+    </div>
+</body>
+</html>

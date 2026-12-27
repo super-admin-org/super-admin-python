@@ -1,0 +1,17 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-xl font-semibold text-gray-800">Dashboard</h1>
+    <p class="text-sm text-gray-500">{{ page.runtime }}</p>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" data-manual="cards">
+    {% for card in page.cards %}
+    <a href="{{ card.url }}" class="glass-card p-5 no-underline block hover:shadow-glass-lg transition-shadow">
+        <div class="text-sm text-gray-500">{{ card.title }}</div>
+        <div class="text-3xl font-semibold text-gray-800 mt-1">{{ card.count }}</div>
+    </a>
+    {% else %}
+    <div class="glass-card p-5 text-sm text-gray-500">Nothing to show here yet.</div>
+    {% endfor %}
+</div>
+{% endblock %}

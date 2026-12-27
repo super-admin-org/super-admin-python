@@ -1,0 +1,171 @@
+{# The parts of a form. `node` draws one part of the form's tree, and calls itself for the parts inside. #}
+{% macro node(n) %}
+{% if n.node == "field" %}{{ field(n.field) }}
+{% elif n.node == "divider" %}
+<div class="flex items-center gap-3 pt-2" role="separator">
+    {% if n.label %}<span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ n.label }}</span>{% endif %}
+    <div class="h-px flex-1 bg-gray-200"></div>
+</div>
+{% elif n.node == "html" %}<div class="text-sm text-gray-700">{{ n.html }}</div>
+{% elif n.node == "tabs" %}
+<div data-form-tabs>
+    <div role="tablist" class="flex flex-wrap gap-1 border-b border-gray-200">
+        {% for tab in n.children %}<button type="button" role="tab" id="{{ tab.id }}-tab" aria-controls="{{ tab.id }}" aria-selected="{% if tab.active %}true{% else %}false{% endif %}"{% if not tab.active %} tabindex="-1"{% endif %} class="form-tab">{{ tab.label }}</button>{% endfor %}
+    </div>
+    {% for tab in n.children %}
+    <div role="tabpanel" id="{{ tab.id }}" aria-labelledby="{{ tab.id }}-tab" class="space-y-4 pt-4"{% if not tab.active %} hidden{% endif %}>{% for child in tab.children %}{{ node(child) }}{% endfor %}</div>
+    {% endfor %}
+</div>
+{% elif n.node == "row" %}
+<div class="grid grid-cols-1 gap-4 {{ n.columns }}">{% for child in n.children %}<div>{{ node(child) }}</div>{% endfor %}</div>
+{% elif n.node == "when" %}
+<div class="space-y-4" data-when="{{ n.name }}" data-when-value="{{ n.value }}"{% if n.hidden %} hidden{% endif %}>{% for child in n.children %}{{ node(child) }}{% endfor %}</div>
+{% elif n.node == "fieldset" %}
+<details class="rounded-lg border border-gray-200/70 bg-white/40"{% if n.open %} open{% endif %}>
+    <summary class="cursor-pointer select-none px-4 py-2.5 text-sm font-semibold text-gray-700">{{ n.label }}</summary>
+    <div class="space-y-4 px-4 pb-4 pt-2">{% for child in n.children %}{{ node(child) }}{% endfor %}</div>
+</details>
+{% elif n.node == "embeds" %}
+<div>
+    <span id="{{ n.name }}-label" class="block text-sm font-medium text-gray-700 mb-1.5">{{ n.label }}</span>
+    <div role="group" aria-labelledby="{{ n.name }}-label" class="grid grid-cols-1 gap-4 rounded-lg border border-gray-200/70 bg-white/40 p-4 md:grid-cols-2">{% for child in n.children %}{{ field(child) }}{% endfor %}</div>
+</div>
+{% elif n.node == "rows" %}
+<div data-list>
+    <span id="{{ n.name }}-label" class="block text-sm font-medium text-gray-700 mb-1.5">{{ n.label }}</span>
+    {% for key in n.had %}<input type="hidden" name="{{ n.name }}._had" value="{{ key }}">{% endfor %}
+    <div class="relative overflow-x-auto rounded-lg border border-gray-200/70 bg-white/40">
+        <table class="w-full text-sm" aria-labelledby="{{ n.name }}-label">
+            <thead class="bg-gray-50/60 text-left text-xs font-medium text-gray-600"><tr>
+                {% for cell in n.blank.cells %}<th scope="col" class="px-2 py-2">{{ cell.label }}{% if cell.required %} <span class="text-red-500">*</span>{% endif %}</th>{% endfor %}
+                <th scope="col" class="w-12 px-2 py-2"><span class="sr-only">Remove</span></th>
+            </tr></thead>
+            <tbody data-list-rows>{% for row in n.rows %}{{ line(n, row) }}{% endfor %}</tbody>
+        </table>
+    </div>
+    <template data-list-template>{{ line(n, n.blank) }}</template>
+    <button type="button" class="glass-btn glass-btn-secondary glass-btn-sm mt-2" data-list-add><i class="icon-plus"></i> Add a row</button>
+    {% if n.error %}<p class="text-xs text-red-600 mt-1" role="alert">{{ n.error }}</p>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro line(n, row) %}
+<tr class="border-t border-gray-200/70 align-top" data-list-row>
+    {% for cell in row.cells %}<td class="px-2 py-2">
+        {% if cell.kind == "checkbox" or cell.kind == "switch" %}
+        {# The hidden input sends the box's state, so that every row sends a value. #}
+        <input type="hidden" name="{{ cell.name }}" value="{% if cell.checked %}1{% else %}0{% endif %}"><input type="checkbox" aria-label="{{ cell.label }}"{% if cell.checked %} checked{% endif %} class="rounded mt-2.5" data-row-check>
+        {% elif cell.kind == "textarea" %}<textarea name="{{ cell.name }}" rows="2" aria-label="{{ cell.label }}" class="glass-input w-full min-w-[12rem]">{{ cell.value }}</textarea>
+        {% elif cell.kind == "select" %}<select name="{{ cell.name }}" aria-label="{{ cell.label }}" class="glass-select w-full min-w-[8rem]"><option value=""></option>{% for option in cell.options %}<option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>
+        {% else %}<input type="{{ cell.type }}" name="{{ cell.name }}" value="{{ cell.value }}" aria-label="{{ cell.label }}"{% if cell.step %} step="{{ cell.step }}"{% endif %}{% if cell.placeholder %} placeholder="{{ cell.placeholder }}"{% endif %} class="glass-input w-full min-w-[8rem]">{% endif %}
+        {% if cell.error %}<p class="text-xs text-red-600 mt-1" role="alert">{{ cell.error }}</p>{% endif %}
+    </td>{% endfor %}
+    <td class="px-2 py-2 text-right"><input type="hidden" name="{{ n.name }}._key" value="{{ row.key }}"><button type="button" class="glass-btn glass-btn-secondary glass-btn-sm" aria-label="Remove the row" data-list-remove><i class="icon-trash"></i></button></td>
+</tr>
+{% endmacro %}
+
+{% macro field(f) %}
+{% if f.kind == "hidden" %}<input type="hidden" name="{{ f.name }}" value="{{ f.value }}">{% if f.error %}<p class="text-xs text-red-600" role="alert">{{ f.error }}</p>{% endif %}
+{% else %}
+<div>
+    {% if f.grouped %}<span id="{{ f.name }}-label" class="block text-sm font-medium text-gray-700 mb-1.5">{{ f.label }}{% if f.required %} <span class="text-red-500" aria-hidden="true">*</span>{% endif %}</span>
+    {% else %}<label for="{{ f.name }}" class="block text-sm font-medium text-gray-700 mb-1.5">{{ f.label }}{% if f.required %} <span class="text-red-500" aria-hidden="true">*</span>{% endif %}</label>{% endif %}
+    {{ control(f) }}
+    {% if f.help %}<p class="text-xs text-gray-500 mt-1">{{ f.help }}</p>{% endif %}
+    {% if f.error %}<p class="text-xs text-red-600 mt-1" role="alert">{{ f.error }}</p>{% endif %}
+    {% if f.end and f.end.error %}<p class="text-xs text-red-600 mt-1" role="alert">{{ f.end.error }}</p>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro control(f) %}
+{% if f.kind == "display" %}<div class="text-sm text-gray-700">{{ f.value }}</div>
+{% elif f.kind == "textarea" %}<textarea id="{{ f.name }}" name="{{ f.name }}" rows="5"{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %} class="glass-input w-full"{% if f.required %} required{% endif %}>{{ f.value }}</textarea>
+{% elif f.kind == "checkbox" %}<input type="checkbox" id="{{ f.name }}" name="{{ f.name }}" value="1"{% if f.checked %} checked{% endif %} class="rounded">
+{% elif f.kind == "switch" %}<div class="form-switch"><input type="checkbox" role="switch" id="{{ f.name }}" name="{{ f.name }}" value="1"{% if f.checked %} checked{% endif %} class="form-check-input"></div>
+{% elif f.kind == "select" or f.kind == "multiselect" %}
+<select id="{{ f.name }}" name="{{ f.name }}" {% if f.kind == "multiselect" %}class="glass-input w-full" multiple size="6" style="height: auto"{% else %}class="glass-select w-full"{% endif %}{% if f.required %} required{% endif %}>
+    {% if f.kind == "select" and f.blank %}<option value=""></option>{% endif %}
+    {% for option in f.options %}<option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>{% endfor %}
+</select>
+{% elif f.kind == "radio" or f.kind == "checkboxes" %}
+<div role="{% if f.kind == "radio" %}radiogroup{% else %}group{% endif %}" aria-labelledby="{{ f.name }}-label" class="{% if f.look == "cards" %}grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3{% elif f.look == "buttons" %}choice-buttons{% else %}flex flex-wrap gap-x-5 gap-y-2{% endif %}">
+    {% for option in f.options %}
+    <label class="{% if f.look %}choice-{{ f.look }}{% else %}flex items-center gap-2 text-sm text-gray-700{% endif %}"><input type="{% if f.kind == "radio" %}radio{% else %}checkbox{% endif %}" name="{{ f.name }}{% if f.kind == "checkboxes" %}[]{% endif %}" value="{{ option.value }}"{% if option.selected %} checked{% endif %}{% if f.look %} class="peer sr-only"{% endif %}><span>{{ option.label }}</span></label>
+    {% else %}<span class="text-sm text-gray-400">There are none yet.</span>
+    {% endfor %}
+</div>
+{% elif f.kind == "listbox" %}
+<div class="rounded-lg border border-gray-300 bg-white/60" data-listbox>
+    <div class="flex items-center gap-2 border-b border-gray-200 p-2">
+        <input type="search" placeholder="Filter" aria-label="Filter {{ f.label }}" class="glass-input w-full text-sm" data-listbox-filter>
+        <button type="button" class="glass-btn glass-btn-secondary glass-btn-sm" data-listbox-all>All</button>
+        <button type="button" class="glass-btn glass-btn-secondary glass-btn-sm" data-listbox-none>None</button>
+    </div>
+    <div role="group" aria-labelledby="{{ f.name }}-label" class="max-h-60 space-y-0.5 overflow-y-auto p-2">
+        {% for option in f.options %}<label class="flex items-center gap-2 rounded px-2 py-1 text-sm text-gray-700 hover:bg-gray-50" data-listbox-item><input type="checkbox" name="{{ f.name }}[]" value="{{ option.value }}"{% if option.selected %} checked{% endif %} class="rounded"> {{ option.label }}</label>{% else %}<span class="text-sm text-gray-400">There are none yet.</span>{% endfor %}
+    </div>
+    <p class="border-t border-gray-200 px-3 py-1.5 text-xs text-gray-500" aria-live="polite"><span data-listbox-count>0</span> chosen</p>
+</div>
+{% elif f.kind == "tags" %}
+<div class="glass-input flex w-full flex-wrap items-center gap-1.5" data-tags data-name="{{ f.name }}[]">
+    {% for text in f.list %}<span class="tag-chip" data-tag><input type="hidden" name="{{ f.name }}[]" value="{{ text }}">{{ text }}<button type="button" aria-label="Remove {{ text }}" data-tag-remove>&times;</button></span>{% endfor %}
+    <input type="text" id="{{ f.name }}"{% if f.options|length %} list="{{ f.name }}-options"{% endif %} placeholder="{% if f.placeholder %}{{ f.placeholder }}{% else %}Type, then press Enter{% endif %}" autocomplete="off" class="min-w-[10rem] flex-1 border-0 bg-transparent p-0 text-sm focus:ring-0" data-tag-input>
+</div>
+{% if f.options|length %}<datalist id="{{ f.name }}-options">{% for option in f.options %}<option value="{{ option.value }}">{{ option.label }}</option>{% endfor %}</datalist>{% endif %}
+{% elif f.kind == "list" %}
+<div class="space-y-2" data-list>
+    <div class="space-y-2" data-list-rows>{% for text in f.list %}{{ entry(f, "", text) }}{% endfor %}</div>
+    <template data-list-template>{{ entry(f, "", "") }}</template>
+    <button type="button" class="glass-btn glass-btn-secondary glass-btn-sm" data-list-add><i class="icon-plus"></i> Add</button>
+</div>
+{% elif f.kind == "keyvalue" %}
+<div class="space-y-2" data-list>
+    <div class="space-y-2" data-list-rows>{% for pair in f.list %}{{ entry(f, pair.key, pair.value) }}{% endfor %}</div>
+    <template data-list-template>{{ entry(f, "", "") }}</template>
+    <button type="button" class="glass-btn glass-btn-secondary glass-btn-sm" data-list-add><i class="icon-plus"></i> Add</button>
+</div>
+{% elif f.kind == "file" or f.kind == "image" or f.kind == "files" or f.kind == "images" %}
+{% if f.files|length %}
+<div class="mb-2 flex flex-wrap gap-3">
+    {% for file in f.files %}
+    <div class="flex flex-col items-start gap-1 rounded-lg border border-gray-200 bg-white/60 p-2">
+        <a href="{{ file.url }}" target="_blank" rel="noopener" class="text-sm text-primary-600 hover:underline break-all">{% if f.pictures %}<img src="{{ file.url }}" alt="{{ file.name }}" class="h-20 w-auto rounded-md">{% else %}<i class="icon-file"></i> {{ file.name }}{% endif %}</a>
+        {% if f.removable %}<label class="flex items-center gap-1.5 text-xs text-gray-700"><input type="checkbox" name="{{ f.name }}._remove[]" value="{{ file.path }}" class="rounded"> Remove</label>{% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+<input type="file" id="{{ f.name }}" name="{{ f.name }}"{% if f.kind == "files" or f.kind == "images" %} multiple{% endif %}{% if f.accept %} accept="{{ f.accept }}"{% endif %} class="block w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-primary-50 file:text-primary-700 file:text-sm file:font-medium hover:file:bg-primary-100">
+{% elif f.kind == "color" %}
+<div class="flex max-w-xs items-center gap-2" data-color>
+    <input type="color" value="{% if f.value %}{{ f.value }}{% else %}#000000{% endif %}" aria-label="Pick {{ f.label }}" class="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-gray-300 bg-white p-1" data-color-picker>
+    <input type="text" id="{{ f.name }}" name="{{ f.name }}" value="{{ f.value }}" placeholder="#3b82f6" class="glass-input w-full" data-color-text>
+</div>
+{% elif f.kind == "slider" %}
+<div class="flex items-center gap-3" data-slider>
+    <input type="range" id="{{ f.name }}" name="{{ f.name }}" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" class="w-full accent-primary-600">
+    <output for="{{ f.name }}" class="w-16 shrink-0 text-right text-sm tabular-nums text-gray-700" data-slider-value>{{ f.value }}</output>
+</div>
+{% elif f.kind == "icon" %}
+<div class="relative flex max-w-xs" data-icon-picker>
+    <span class="inline-flex w-11 shrink-0 items-center justify-center rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 text-gray-600"><i class="{{ f.value }}" data-icon-preview></i></span>
+    <input type="text" id="{{ f.name }}" name="{{ f.name }}" value="{{ f.value }}" autocomplete="off" class="glass-input w-full" style="border-top-left-radius: 0; border-bottom-left-radius: 0">
+</div>
+{% elif f.end %}
+<div class="flex flex-wrap items-center gap-2">{{ box(f, f.label, "min-w-0 flex-1") }}<span class="text-gray-400" aria-hidden="true">–</span>{{ box(f.end, f.end.label, "min-w-0 flex-1") }}</div>
+{% elif f.prepend or f.append %}
+<div class="input-group">{% if f.prepend %}<span class="input-addon">{{ f.prepend }}</span>{% endif %}{{ box(f, "", "w-full") }}{% if f.append %}<span class="input-addon">{{ f.append }}</span>{% endif %}</div>
+{% else %}{{ box(f, "", "w-full") }}{% endif %}
+{% endmacro %}
+
+{% macro box(f, name, width) %}<input type="{{ f.type }}" id="{{ f.name }}" name="{{ f.name }}" value="{{ f.value }}"{% if name %} aria-label="{{ name }}"{% endif %}{% if f.min != "" %} min="{{ f.min }}"{% endif %}{% if f.max != "" %} max="{{ f.max }}"{% endif %}{% if f.step %} step="{{ f.step }}"{% endif %}{% if f.placeholder %} placeholder="{{ f.placeholder }}"{% endif %} class="glass-input {{ width }}"{% if f.type == "password" %} autocomplete="new-password"{% endif %}{% if f.required %} required{% endif %}>{% endmacro %}
+
+{% macro entry(f, key, text) %}
+<div class="flex gap-2" data-list-row>
+    {% if f.kind == "keyvalue" %}<input type="text" name="{{ f.name }}._keys" value="{{ key }}" placeholder="Key" aria-label="{{ f.label }} key" class="glass-input w-2/5">{% endif %}
+    <input type="text" name="{{ f.name }}" value="{{ text }}"{% if f.kind == "keyvalue" %} placeholder="Value"{% endif %} aria-label="{{ f.label }}" class="glass-input w-full">
+    <button type="button" class="glass-btn glass-btn-secondary glass-btn-sm" aria-label="Remove" data-list-remove><i class="icon-trash"></i></button>
+</div>
+{% endmacro %}

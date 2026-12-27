@@ -1,0 +1,157 @@
+{% extends "layout.html" %}
+{% block content %}
+{% import "fields.html" as fields %}
+{% import "cells.html" as cells %}
+{% if page.hierarchy %}{% include "hierarchy.html" %}{% endif %}
+{# Without the blur, which would place the menus in the headings relative to the card. #}
+<div class="glass-card" style="-webkit-backdrop-filter: none; backdrop-filter: none" data-grid{% if page.hotkeys %} data-grid-hotkeys{% endif %}>
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-gray-200/30">
+        <h1 class="text-sm font-semibold text-gray-700">{{ page.title }} <span class="text-gray-400 font-normal">({{ page.total }})</span></h1>
+        <div class="flex flex-wrap items-center gap-2">
+            {% if page.dragging %}
+            <form id="grid-order" method="POST" action="{{ page.url }}" hidden data-grid-order>
+                <input type="hidden" name="_token" value="{{ panel.csrf }}"><input type="hidden" name="_method" value="PUT">
+                <button type="submit" class="glass-btn glass-btn-primary text-sm"><i class="icon-save"></i> Save order</button>
+            </form>
+            {% elif page.drag %}<a href="{{ page.drag }}" class="glass-btn glass-btn-secondary text-sm" title="Show the rows in their own order, to drag them"><i class="icon-grip-vertical"></i> Order</a>
+            {% endif %}
+            {% if page.select %}
+            <form id="grid-selection" method="POST" action="{{ page.url }}" class="hidden flex flex-wrap items-center gap-2" data-grid-selection onsubmit="return confirm('Delete the selected rows?')">
+                {% if page.destroy %}<input type="hidden" name="_token" value="{{ panel.csrf }}"><input type="hidden" name="_method" value="DELETE">{% endif %}
+                <span class="text-xs text-gray-500"><span data-grid-count>0</span> selected</span>
+                {% for a in page.actions %}{% if a.kind == "batch" %}<button type="button" class="glass-btn glass-btn-{% if a.danger %}danger{% else %}secondary{% endif %} glass-btn-sm" data-grid-action-run="{{ a.key }}"><i class="{{ a.icon }}"></i> {{ a.label }}</button>{% endif %}{% endfor %}
+                {% if page.batch_edit %}<button type="button" class="glass-btn glass-btn-secondary glass-btn-sm" data-grid-batch-edit="{{ page.batch_edit }}"><i class="icon-edit"></i> Edit</button>{% endif %}
+                {% for one in page.selected %}<a href="{{ one.url }}" class="glass-btn glass-btn-secondary glass-btn-sm" data-grid-export><i class="{{ one.icon }}"></i> {{ one.label }}</a>{% endfor %}
+                {% if page.destroy %}<button type="submit" class="glass-btn glass-btn-danger glass-btn-sm"><i class="icon-trash"></i> Delete</button>{% endif %}
+            </form>
+            {% endif %}
+            <form id="grid-form" method="GET" action="{{ page.url }}" class="flex items-center" data-grid-form>
+                {% if page.sort %}<input type="hidden" name="sort" value="{{ page.sort }}">{% endif %}
+                {% if page.scope %}<input type="hidden" name="scope" value="{{ page.scope }}">{% endif %}
+                {% for f in page.filters %}{% if f.look == "links" %}{% for option in f.options %}{% if option.selected %}<input type="hidden" name="{{ f.param }}" value="{{ option.value }}">{% endif %}{% endfor %}{% endif %}{% endfor %}
+                {% if page.searchable %}
+                <input type="search" name="q" value="{{ page.q }}" placeholder="Search" aria-label="Search" class="glass-input text-sm" style="width: 12rem" data-grid-search>
+                <button type="submit" class="glass-btn glass-btn-secondary text-sm rounded-l-none border-l-0" aria-label="Search"><i class="icon-search"></i></button>
+                {% endif %}
+            </form>
+            {% if page.panel|length %}<button type="button" class="glass-btn glass-btn-secondary text-sm" data-sa-toggle="collapse" data-sa-target="#grid-filter" aria-expanded="{% if page.opened %}true{% else %}false{% endif %}"><i class="icon-filter"></i> Filter</button>{% endif %}
+            {% if page.columns|length %}
+            <div class="dropdown">
+                <button type="button" class="glass-btn glass-btn-secondary text-sm" data-sa-toggle="dropdown" aria-expanded="false" title="Columns" data-manual="columns"><i class="icon-columns"></i><span class="sr-only">Columns</span></button>
+                <div class="dropdown-menu dropdown-menu-end hidden space-y-1" style="padding: .75rem" data-grid-columns>
+                    {% for one in page.columns %}<label class="flex items-center gap-2 whitespace-nowrap text-sm text-gray-700"><input type="checkbox" name="columns" value="{{ one.name }}" form="grid-form"{% if one.shown %} checked{% endif %} class="rounded"> {{ one.label }}</label>{% endfor %}
+                    <button type="submit" form="grid-form" class="glass-btn glass-btn-primary glass-btn-sm mt-2 w-full">Show</button>
+                </div>
+            </div>
+            {% endif %}
+            {% if page.exports|length %}
+            <div class="dropdown">
+                <button type="button" class="glass-btn glass-btn-secondary text-sm" data-sa-toggle="dropdown" aria-expanded="false" data-manual="export"><i class="icon-download"></i> Export</button>
+                <div class="dropdown-menu dropdown-menu-end hidden">{% for one in page.exports %}<a href="{{ one.url }}" class="dropdown-item">{{ one.label }}</a>{% endfor %}</div>
+            </div>
+            {% endif %}
+            {% for a in page.actions %}{% if a.kind == "grid" %}{{ cells.button(a, "", "text-sm") }}{% endif %}{% endfor %}
+            {% if page.create %}<a href="{{ page.create }}" class="glass-btn glass-btn-primary text-sm" data-grid-create><i class="icon-plus"></i> New</a>{% endif %}
+        </div>
+    </div>
+    {% if page.error %}<div class="glass-alert-danger mx-5 mt-4 mb-4" role="alert">{{ page.error }}</div>{% endif %}
+    {% if page.tabs|length %}
+    <div class="glass-tabs px-5 pt-2">{% for tab in page.tabs %}<a href="{{ tab.url }}" class="glass-tab no-underline{% if tab.active %} glass-tab-active{% endif %}"{% if tab.active %} aria-current="true"{% endif %}>{{ tab.label }}</a>{% endfor %}</div>
+    {% endif %}
+    {% for f in page.filters %}{% if f.look == "links" %}
+    <div class="flex flex-wrap items-center gap-2 border-b border-gray-200/30 px-5 py-2" role="group" aria-label="{{ f.label }}">
+        <span class="w-24 shrink-0 text-xs font-medium text-gray-600">{{ f.label }}</span>
+        {% for link in f.links %}<a href="{{ link.url }}" class="grid-selector-choice no-underline{% if link.chosen %} grid-selector-chosen{% endif %}"{% if link.chosen %} aria-current="true"{% endif %}>{{ link.label }}</a>{% endfor %}
+    </div>
+    {% endif %}{% endfor %}
+    {% if page.panel|length %}
+    <div id="grid-filter" class="filter-box px-5 py-4 border-b border-gray-200/30{% if not page.opened %} hidden{% endif %}">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">{% for f in page.panel %}{{ cells.filter(f) }}{% endfor %}</div>
+        <div class="flex items-center gap-2 mt-4">
+            <button type="submit" form="grid-form" class="glass-btn glass-btn-primary text-sm"><i class="icon-filter"></i> Apply</button>
+            <a href="{{ page.url }}" class="glass-btn glass-btn-secondary text-sm"><i class="icon-undo"></i> Reset</a>
+        </div>
+    </div>
+    {% endif %}
+    {% if page.quick|length %}
+    <div class="border-b border-gray-200/30 px-5 py-2">
+        <button type="button" class="text-sm text-primary-600 hover:underline" data-sa-toggle="collapse" data-sa-target="#grid-quick-create" aria-expanded="{% if page.quick_open %}true{% else %}false{% endif %}"><i class="icon-plus"></i> Quick create</button>
+        <form id="grid-quick-create" method="POST" action="{{ page.url }}" enctype="multipart/form-data" class="mt-2 flex flex-wrap items-start gap-3{% if not page.quick_open %} hidden{% endif %}">
+            <input type="hidden" name="_token" value="{{ panel.csrf }}"><input type="hidden" name="_quick" value="1">
+            {% for one in page.quick %}<div class="min-w-[12rem] flex-1">{{ fields.field(one) }}</div>{% endfor %}
+            <button type="submit" class="glass-btn glass-btn-primary text-sm mt-6"><i class="icon-check"></i> Add</button>
+        </form>
+    </div>
+    {% endif %}
+    {% if page.header %}<div class="px-5 py-3 border-b border-gray-200/30">{{ page.header }}</div>{% endif %}
+    <div class="relative overflow-x-auto{% if page.fix_header %} grid-fixed-header{% endif %}"{% if page.fix %} data-grid-fix="{{ page.fix }}"{% endif %}>
+        <table class="glass-table">
+            <thead><tr>
+                {% if page.dragging %}<th class="w-8" data-grid-drag-head><span class="sr-only">Order</span></th>{% endif %}
+                {% if page.select %}<th class="w-10"><input type="checkbox" data-grid-select-all aria-label="Select every row of this page"></th>{% endif %}
+                {% for header in page.headers %}
+                <th class="whitespace-nowrap"{% if header.sorted %} aria-sort="{{ header.sorted }}ending"{% endif %}>
+                    {% if header.url %}<a href="{{ header.url }}" class="inline-flex items-center gap-1 no-underline text-gray-500 hover:text-primary-600">{{ header.label }} <i class="{% if header.sorted == "asc" %}icon-sort-up text-primary-500{% elif header.sorted == "desc" %}icon-sort-down text-primary-500{% else %}icon-sort text-gray-300{% endif %}" aria-hidden="true"></i></a>{% else %}{{ header.label }}{% endif %}
+                    {% if header.filter %}
+                    <span class="dropdown inline-block">
+                        <button type="button" class="{% if header.filter.error %}text-red-600{% elif header.filter.active %}text-primary-600{% else %}text-gray-300 hover:text-gray-500{% endif %}" data-sa-toggle="dropdown" data-column-filter aria-expanded="false" title="Filter {{ header.label }}"><i class="icon-filter" aria-hidden="true"></i><span class="sr-only">Filter {{ header.label }}</span></button>
+                        <span class="dropdown-menu hidden w-64 p-3 text-left normal-case tracking-normal font-normal whitespace-normal" style="padding: .75rem">
+                            {{ cells.filter(header.filter) }}
+                            <button type="submit" form="grid-form" class="glass-btn glass-btn-primary glass-btn-sm mt-3 w-full"><i class="icon-filter"></i> Apply</button>
+                        </span>
+                    </span>
+                    {% endif %}
+                    {% if header.help %}<span class="cursor-help text-gray-400" tabindex="0" data-sa-tooltip="{{ header.help }}" aria-label="{{ header.help }}"><i class="icon-question-circle" aria-hidden="true"></i></span>{% endif %}
+                </th>
+                {% endfor %}
+                <th class="text-right">Actions</th>
+            </tr></thead>
+            <tbody>
+                {% for row in page.rows %}
+                <tr{% if row.open %} data-grid-open="{{ row.open }}"{% endif %}{% if page.dragging %} data-grid-row{% endif %}>
+                    {% if page.dragging %}<td class="w-8"><button type="button" class="grid-drag-handle" data-grid-drag title="Drag to move the row, or use the arrow keys" aria-label="Move row {{ row.id }}"><i class="icon-grip-vertical"></i></button><input type="hidden" name="ids[]" value="{{ row.id }}" form="grid-order"></td>{% endif %}
+                    {% if page.select %}<td><input type="checkbox" name="ids[]" value="{{ row.id }}" form="grid-selection" data-grid-select aria-label="Select row {{ row.id }}"></td>{% endif %}
+                    {% for cell in row.cells %}<td>{{ cells.cell(cell)|trim }}</td>{% endfor %}
+                    <td class="text-right whitespace-nowrap" data-manual="row-actions">
+                        {% for a in page.actions %}{% if a.kind == "row" and not row.locked %}{{ cells.button(a, row.id, "glass-btn-xs") }}{% endif %}{% endfor %}
+                        {% if row.show %}<a href="{{ row.show }}" class="glass-btn glass-btn-secondary glass-btn-xs" title="View"><i class="icon-eye"></i><span class="sr-only">View</span></a>{% endif %}
+                        {% if row.edit %}<a href="{{ row.edit }}" class="glass-btn glass-btn-secondary glass-btn-xs" title="Edit"><i class="icon-edit"></i><span class="sr-only">Edit</span></a>{% endif %}
+                        {% if row.destroy %}
+                        <form method="POST" action="{{ row.destroy }}" class="inline" onsubmit="return confirm('Delete this row?')">
+                            <input type="hidden" name="_token" value="{{ panel.csrf }}"><input type="hidden" name="_method" value="DELETE">
+                            <button type="submit" class="glass-btn glass-btn-danger glass-btn-xs" title="Delete"><i class="icon-trash"></i><span class="sr-only">Delete</span></button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="{{ page.span }}" class="text-center text-gray-400 py-8">No rows.</td></tr>
+                {% endfor %}
+            </tbody>
+            {% if page.totals|length %}
+            <tfoot><tr class="grid-total">
+                {% if page.dragging %}<td></td>{% endif %}
+                {% if page.select %}<td></td>{% endif %}
+                {% for text in page.totals %}<td>{% if loop.first and not text %}<span class="font-semibold">Total</span>{% else %}{{ text }}{% endif %}</td>{% endfor %}
+                <td></td>
+            </tr></tfoot>
+            {% endif %}
+        </table>
+    </div>
+    {% if page.footer %}<div class="px-5 py-3 border-t border-gray-200/30">{{ page.footer }}</div>{% endif %}
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-t border-gray-200/30">
+        <label class="flex items-center gap-2 text-xs text-gray-500">Rows per page
+            <select name="per_page" form="grid-form" class="glass-select text-xs" style="width: 5rem" onchange="this.form.requestSubmit()">
+                {% for choice in page.sizes %}<option value="{{ choice.value }}"{% if choice.selected %} selected{% endif %}>{{ choice.value }}</option>{% endfor %}
+            </select>
+        </label>
+        {% if page.links|length %}
+        <nav class="glass-pagination" aria-label="Pages" data-manual="pagination">
+            {% for link in page.links %}{% if link.url %}<a href="{{ link.url }}" class="glass-page-item{% if link.active %} active{% endif %}"{% if link.active %} aria-current="page"{% endif %}>{{ link.label }}</a>{% else %}<span class="glass-page-item disabled">{{ link.label }}</span>{% endif %}{% endfor %}
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{{ cells.action_forms(page.actions, panel.csrf, fields) }}
+{% if page.scripts %}<script src="{{ panel.assets }}/super-admin-form.js?v={{ panel.version }}" defer></script><script src="{{ panel.assets }}/super-admin-icon-picker.js?v={{ panel.version }}" defer></script>{% endif %}
+{% endblock %}

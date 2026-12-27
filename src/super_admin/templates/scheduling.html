@@ -1,0 +1,49 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="glass-card">
+    <div class="px-5 py-3 border-b border-gray-200/30">
+        <h1 class="text-sm font-semibold text-gray-700">{{ page.title }} <span class="text-gray-400 font-normal">({{ page.tasks|length }})</span></h1>
+        <p class="text-xs text-gray-500">Times are in {{ page.zone }}. The tasks run only while the command <code>schedule --work</code> runs, or while the application runs them itself.</p>
+    </div>
+    <div class="relative overflow-x-auto">
+        <table class="glass-table" data-manual="tasks">
+            <thead><tr><th>Task</th><th>Schedule</th><th>Next run</th><th>Last run</th>{% if page.run %}<th class="text-right">Actions</th>{% endif %}</tr></thead>
+            <tbody>
+                {% for task in page.tasks %}
+                <tr class="align-top">
+                    <td class="font-medium text-gray-800">{{ task.title }}</td>
+                    <td><code class="whitespace-nowrap">{{ task.expression }}</code>{% if task.words %}<div class="text-xs text-gray-500">{{ task.words }}</div>{% endif %}</td>
+                    <td class="whitespace-nowrap">{{ task.next or "Never" }}{% if task.until %}<div class="text-xs text-gray-500">{{ task.until }}</div>{% endif %}</td>
+                    <td>
+                        {% if task.last %}
+                        <div class="flex items-center gap-2 whitespace-nowrap">
+                            {% if task.last.state == "running" %}<span class="badge bg-info">Running</span>{% elif task.last.state == "failed" %}<span class="badge bg-danger">Failed</span>{% elif task.last.state == "lost" %}<span class="badge bg-warning">Not finished</span>{% else %}<span class="badge bg-success">OK</span>{% endif %}
+                            {{ task.last.started }}
+                        </div>
+                        <div class="text-xs text-gray-500">by {{ task.last.by }}{% if task.last.took %} · {{ task.last.took }}{% endif %}</div>
+                        {% if task.last.error or task.last.output %}
+                        <details class="mt-1">
+                            <summary class="text-xs text-primary-600 cursor-pointer">Output</summary>
+                            {% if task.last.error %}<pre class="text-xs whitespace-pre-wrap break-words text-red-600">{{ task.last.error }}</pre>{% endif %}
+                            {% if task.last.output %}<pre class="text-xs whitespace-pre-wrap break-words text-gray-700 max-h-96 overflow-y-auto">{{ task.last.output }}</pre>{% endif %}
+                        </details>
+                        {% endif %}
+                        {% else %}<span class="text-gray-400">Not yet</span>{% endif %}
+                    </td>
+                    {% if page.run %}
+                    <td class="text-right">
+                        <form method="POST" action="{{ page.run }}" class="inline" data-confirm="Run this task now?">
+                            <input type="hidden" name="_token" value="{{ panel.csrf }}"><input type="hidden" name="task" value="{{ task.key }}">
+                            <button type="submit" class="glass-btn glass-btn-primary glass-btn-xs" data-manual="run"><i class="icon-play"></i> Run</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-gray-400 py-8">No scheduled tasks yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

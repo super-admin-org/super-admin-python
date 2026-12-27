@@ -1,0 +1,608 @@
+[
+ {
+  "match": "no module named|cannot find (module|package)|ERR_MODULE_NOT_FOUND",
+  "title": "A package is missing",
+  "cause": "The code imports a package or file that this server doesn't have. Often a new package wasn't installed, or the application runs in another environment.",
+  "steps": [
+   "Compare the name in the message with the project's list of packages.",
+   "Install the packages in the environment that runs the application.",
+   "If it's a file of your own, check its path, and upper and lower case: Linux tells them apart."
+  ],
+  "commands": {
+   "python": [
+    "pip install -r requirements.txt"
+   ],
+   "node": [
+    "npm ci"
+   ]
+  }
+ },
+ {
+  "match": "cannot import name|circular import|does not provide an export named|is not a constructor",
+  "title": "An import fails",
+  "cause": "The module exists, but not what the code takes from it. Two modules may import each other, or the package has another version than the code expects.",
+  "steps": [
+   "Compare the installed version of the package with the one the code was written for.",
+   "If two of your modules import each other, move what both need to a third one, or import it inside the function."
+  ],
+  "commands": {
+   "python": [
+    "pip show <package>"
+   ],
+   "node": [
+    "npm ls <package>"
+   ]
+  }
+ },
+ {
+  "match": "improperlyconfigured|settings are not configured|secret_key setting must not be empty|secret.*at least 32",
+  "title": "A setting is missing or wrong",
+  "cause": "The application started without a value that it needs.",
+  "steps": [
+   "Read the name of the setting in the message.",
+   "Set it in the environment or the settings file, and restart the application."
+  ]
+ },
+ {
+  "match": "disallowedhost|invalid http_host header",
+  "title": "The host isn't allowed",
+  "cause": "A request came with a host name that ALLOWED_HOSTS doesn't have. Bots send such requests too.",
+  "steps": [
+   "If it's your domain, add it to ALLOWED_HOSTS.",
+   "If not, nothing needs to be done. Let the web server refuse unknown hosts, so that they don't fill the log."
+  ]
+ },
+ {
+  "match": "apps aren't loaded yet|appregistrynotready|isn't in an application in installed_apps|working outside of (application|request) context",
+  "title": "The code ran too early",
+  "cause": "It used models or the application before the framework was ready, or outside of a request.",
+  "steps": [
+   "Move the import into the function that needs it.",
+   "In a script of its own, set the framework up first: django.setup() in Django, app.app_context() in Flask."
+  ]
+ },
+ {
+  "match": "synchronousonlyoperation|cannot call this from an async context|asyncio\\.run\\(\\) cannot be called|event loop is (closed|already running)|was never awaited",
+  "title": "Async and normal code don't fit together",
+  "cause": "The code calls a blocking function from an async one, or the other way round.",
+  "steps": [
+   "Await the async function, or call the blocking one through a thread, such as with sync_to_async or run_in_threadpool.",
+   "Don't keep connections or clients from one event loop for another."
+  ]
+ },
+ {
+  "match": "greenlet_spawn|missinggreenlet",
+  "title": "A query ran outside of its async session",
+  "cause": "The code read a relation or an expired field that SQLAlchemy had to load, in an async application.",
+  "steps": [
+   "Load the relation in the query, such as with selectinload.",
+   "Create the session with expire_on_commit=False."
+  ]
+ },
+ {
+  "match": "detachedinstanceerror|is not bound to a session",
+  "title": "A row was used after its session ended",
+  "cause": "The code read a field or relation that wasn't loaded while the session was open.",
+  "steps": [
+   "Load the relation in the query, such as with selectinload.",
+   "Or use the row before the session closes."
+  ]
+ },
+ {
+  "match": "timeout acquiring a connection|queuepool limit|knextimeouterror|too many (clients|connections)|remaining connection slots|er_con_count|\\b1040\\b",
+  "title": "No database connection is free",
+  "cause": "All connections of the pool are in use, or all processes together open more than the server allows.",
+  "steps": [
+   "Look for transactions and sessions that the code doesn't end.",
+   "In a transaction, run every query on that transaction, not on the main connection.",
+   "Multiply the pool's size by the number of processes, and keep the result below the server's limit."
+  ]
+ },
+ {
+  "match": "no such table|relation \\\"[^\\\"]+\\\" does not exist|table '[^']+' doesn't exist|er_no_such_table|\\b1146\\b|\\b42P01\\b|undefinedtable",
+  "title": "A table is missing",
+  "cause": "The code uses a table that this database doesn't have. Usually a migration hasn't run, or the application uses another database than you think.",
+  "steps": [
+   "See which migrations are pending, and run them.",
+   "If none is pending, compare the table's name with the migration, and check which database the application connects to.",
+   "For a table that starts with admin_, run the panel's install command."
+  ],
+  "commands": {
+   "python": [
+    "python manage.py showmigrations",
+    "python manage.py migrate",
+    "alembic upgrade head"
+   ],
+   "node": [
+    "npx knex migrate:status",
+    "npx knex migrate:latest"
+   ]
+  }
+ },
+ {
+  "match": "no such column|has no column|column .* does not exist|unknown column|er_bad_field_error|\\b1054\\b|\\b42703\\b|undefinedcolumn",
+  "title": "A column is missing",
+  "cause": "The code uses a column that the table doesn't have. Usually a migration hasn't run, or the name is misspelled.",
+  "steps": [
+   "Run the pending migrations.",
+   "If none is pending, compare the column's name with the migration.",
+   "Write a migration if the column is new."
+  ],
+  "commands": {
+   "python": [
+    "python manage.py showmigrations",
+    "python manage.py migrate",
+    "alembic upgrade head"
+   ],
+   "node": [
+    "npx knex migrate:status",
+    "npx knex migrate:latest"
+   ]
+  }
+ },
+ {
+  "match": "password authentication failed|\\b28P01\\b|access denied for user|er_access_denied|\\b1045\\b",
+  "title": "The database refused the login",
+  "cause": "The user or password is wrong, or the user may not connect from this computer.",
+  "steps": [
+   "Try the same user and password with a database client.",
+   "In a database URL, write special characters of the password encoded, such as %40 for @.",
+   "Restart the application after the change."
+  ]
+ },
+ {
+  "match": "database \\\"[^\\\"]+\\\" does not exist|\\b3D000\\b|unknown database|er_bad_db_error|\\b1049\\b",
+  "title": "The database doesn't exist",
+  "cause": "The server answers, but it has no database with this name.",
+  "steps": [
+   "Check the name in the settings.",
+   "If it's right, create the database and run the migrations."
+  ]
+ },
+ {
+  "match": "database is locked|sqlite_busy",
+  "title": "SQLite is busy",
+  "cause": "SQLite lets one connection write at a time, and another one held it too long.",
+  "steps": [
+   "Keep transactions short. Don't call other services inside one.",
+   "Close other programs that have the database file open.",
+   "If many requests write at once, move to PostgreSQL or MySQL."
+  ]
+ },
+ {
+  "match": "unable to open database file|sqlite_cantopen",
+  "title": "The SQLite file can't be opened",
+  "cause": "Its folder doesn't exist, or the application may not write there.",
+  "steps": [
+   "Check the path. A relative path starts at the folder the application runs in.",
+   "Create the folder, and let the application's user write to it."
+  ]
+ },
+ {
+  "match": "unique constraint|duplicate key value|uniqueviolation|\\b23505\\b|duplicate entry|er_dup_entry|\\b1062\\b",
+  "title": "The value exists already",
+  "cause": "The code saved a value that must be unique, and another row has it. Often a form doesn't check the value, or it was sent twice.",
+  "steps": [
+   "Check the value before saving, so that people see a message instead of an error page.",
+   "For imports and tasks that may run twice, update the row that exists instead of inserting another.",
+   "Look at the row that has the value. It may be left over from a test."
+  ]
+ },
+ {
+  "match": "foreign key constraint|foreignkeyviolation|\\b23503\\b|protectederror|er_row_is_referenced|er_no_referenced_row|\\b145[12]\\b",
+  "title": "A related row is missing or still in use",
+  "cause": "A row refers to another one that doesn't exist, or the code deleted a row that others still refer to.",
+  "steps": [
+   "When saving, check that the related row exists, or create it first.",
+   "When deleting, delete or move the related rows first, or say in the migration what happens to them."
+  ]
+ },
+ {
+  "match": "not null constraint|violates not-null|notnullviolation|\\b23502\\b|cannot be null|er_bad_null_error|doesn't have a default value|\\b1048\\b|\\b1364\\b",
+  "title": "A required column got no value",
+  "cause": "The code saved a row without a value for a column that can't be empty.",
+  "steps": [
+   "Find the column in the message, and set it before saving.",
+   "If it comes from a form, make the field required there.",
+   "If it may be empty, make the column nullable or give it a default in a migration."
+  ]
+ },
+ {
+  "match": "\\b22P02\\b|\\b22001\\b|invalid input syntax|incorrect \\w+ value|\\b1366\\b|value too long|data too long|er_data_too_long|\\b1406\\b|check constraint|\\b23514\\b|out of range value|numeric field overflow",
+  "title": "The value doesn't fit the column",
+  "cause": "The value has another type than the column, is too long, or breaks a check of the table.",
+  "steps": [
+   "Compare the value with the column's type.",
+   "Check the type and the length before saving.",
+   "If the value is right, change the column in a migration."
+  ]
+ },
+ {
+  "match": "deadlock (detected|found)|\\b40P01\\b|\\b40001\\b|er_lock_deadlock|\\b1213\\b|lock wait timeout|\\b1205\\b|could not serialize",
+  "title": "Two transactions blocked each other",
+  "cause": "They changed the same rows in a different order, or one held its locks too long. The database ended one of them.",
+  "steps": [
+   "Run the whole transaction again when this happens.",
+   "Change rows in the same order everywhere, such as by ID.",
+   "Keep transactions short, without calls to other services."
+  ]
+ },
+ {
+  "match": "current transaction is aborted|\\b25P02\\b|transactionmanagementerror|pendingrollbackerror|transaction query already complete",
+  "title": "The code went on after a failed query",
+  "cause": "An earlier query of the same transaction failed, and the database refuses the next ones.",
+  "steps": [
+   "Look for the first error of the request: it is the real one.",
+   "End the transaction when a query fails, or put the part that may fail into a savepoint."
+  ]
+ },
+ {
+  "match": "\\b42601\\b|syntax error at or near|near \\\"[^\\\"]*\\\": syntax error|er_parse_error|\\b1064\\b|error in your sql syntax",
+  "title": "The SQL has a mistake",
+  "cause": "The database can't read the statement. Often a name is a reserved word, or the SQL was written for another database.",
+  "steps": [
+   "Look at the statement near the word that the database names.",
+   "Quote reserved words, or rename the column.",
+   "Pass values as parameters. Don't put them into the text of the SQL."
+  ]
+ },
+ {
+  "match": "server has gone away|lost connection to|server closed the connection|connection (terminated|already closed|was closed)|\\b57P0\\d\\b|protocol_connection_lost|database system is (starting|shutting)",
+  "title": "The database connection was lost",
+  "cause": "The server restarted, or it closed a connection that had been idle for long.",
+  "steps": [
+   "If this happened once, during a restart or an update, nothing needs to be done.",
+   "If it repeats, let the pool check or renew its connections, such as with pool_pre_ping and pool_recycle in SQLAlchemy, or CONN_HEALTH_CHECKS in Django.",
+   "Read the database server's own log. It may lack memory or disk space."
+  ]
+ },
+ {
+  "match": "(:|port )(5432|3306)\\b.*(refused|timed? ?out|enotfound|host)|(could not|can't) connect to (server|mysql)|connection to server at .* failed|econnrefused.*(5432|3306)",
+  "title": "The database server doesn't answer",
+  "cause": "It isn't running, or a firewall or a wrong host or port is in the way.",
+  "steps": [
+   "Check that the database server is running.",
+   "Compare the host and port in the settings with the server's.",
+   "In a container, use the name of the database's service, not 127.0.0.1."
+  ]
+ },
+ {
+  "match": "(\\bredis|:6379\\b).*(refused|time|closed|enotfound|reset)|econnrefused.*6379|\\bnoauth\\b|\\bwrongpass\\b",
+  "title": "Redis doesn't answer",
+  "cause": "The Redis server isn't running, its address is wrong, or it refused the password.",
+  "steps": [
+   "Check that Redis is running, such as with redis-cli ping.",
+   "Compare the host, port and password in the settings with the server's."
+  ]
+ },
+ {
+  "match": "\\bsmtp|\\bnodemailer\\b|\\beauth\\b|econnrefused.*:(25|465|587|1025)\\b",
+  "title": "A mail couldn't be sent",
+  "cause": "The mail server refused the login or the message, or it doesn't answer.",
+  "steps": [
+   "Compare the mail settings with those of your provider.",
+   "Check that the provider allows the sender's address.",
+   "Send mail outside of the request, so that a failure is tried again and doesn't stop the page."
+  ]
+ },
+ {
+  "match": "\\b(stripe|paypal|sslcommerz|bkash|nagad)\\b",
+  "title": "A payment service reported a problem",
+  "cause": "The call to the payment service failed, or the service refused it.",
+  "steps": [
+   "Look the payment up in the service's dashboard first. It may have been made.",
+   "Check that the keys belong to the right mode, test or live.",
+   "Before you try again, make sure that a second call can't charge twice."
+  ]
+ },
+ {
+  "match": "too many requests|rate limit|status(?: code)?:? 429",
+  "title": "A service limits the calls",
+  "cause": "The application sent more requests than the service allows.",
+  "steps": [
+   "Wait as long as the service's Retry-After header says.",
+   "Keep answers in a cache, and send the calls one after another."
+  ]
+ },
+ {
+  "match": "templatedoesnotexist|templatenotfound|template not found|failed to lookup view",
+  "title": "A template is missing",
+  "cause": "The code renders a page whose template file doesn't exist.",
+  "steps": [
+   "Compare the name in the message with the files in the template folders.",
+   "Check that the folder is in the settings, and that the deployment copies it."
+  ]
+ },
+ {
+  "match": "templatesyntaxerror|template render error|undefinederror",
+  "title": "A template failed",
+  "cause": "The template has a mistake, or uses a value that the page didn't give it.",
+  "steps": [
+   "Open the template at the line in the message.",
+   "Check for the value before you use it."
+  ]
+ },
+ {
+  "match": "noreversematch|builderror: could not build url",
+  "title": "A route name doesn't exist",
+  "cause": "A link uses the name of a route that isn't there, or lacks one of its parts.",
+  "steps": [
+   "Compare the name and the parts with the list of routes.",
+   "If a part comes from a row, check that it isn't empty."
+  ]
+ },
+ {
+  "match": "headers already sent|err_http_headers_sent|cannot set headers after|response already started",
+  "title": "The answer was sent twice",
+  "cause": "The code sends a second answer after the first, often because a return is missing after an error.",
+  "steps": [
+   "Find the places in the handler that send an answer.",
+   "Return right after each of them."
+  ]
+ },
+ {
+  "match": "csrf (verification failed|token)|forbidden \\(csrf|invalid csrf",
+  "title": "A form was refused",
+  "cause": "The form's security token is missing or old. The page may have been open for long, or cookies are blocked.",
+  "steps": [
+   "A few of these are normal.",
+   "If it happens to everyone, check that the form has the token, and that the cookie's domain and HTTPS settings fit the address."
+  ]
+ },
+ {
+  "match": "cannot read propert(y|ies) of (undefined|null)|(undefined|null) is not an object|'nonetype' object|cannot destructure",
+  "title": "The code used a value that is empty",
+  "cause": "A row wasn't found, or a value is missing, and the code read something of it.",
+  "steps": [
+   "Open the file and line shown with the issue, and find the empty value there.",
+   "Check for it before you use it, and answer with 404 when a row is missing."
+  ]
+ },
+ {
+  "match": "is not a function|has no attribute|object is not (callable|iterable|subscriptable)|is not iterable",
+  "title": "A value isn't what the code expects",
+  "cause": "The code calls or reads something that this value doesn't have: a misspelled name, another type, or another version of a package.",
+  "steps": [
+   "Open the file and line shown with the issue.",
+   "Look at the value's type there, such as by logging it once.",
+   "Compare the name with the documentation of the installed version."
+  ]
+ },
+ {
+  "match": "\\b(keyerror|indexerror)\\b|list index out of range|multivaluedictkeyerror",
+  "title": "A key or item doesn't exist",
+  "cause": "The code read a name or place that the dictionary or list doesn't have. Often a form or an answer lacks a field.",
+  "steps": [
+   "Open the file and line shown with the issue.",
+   "Use a default, such as with get, or check the length first."
+  ]
+ },
+ {
+  "match": "\\b(nameerror|unboundlocalerror|referenceerror)\\b|is not defined",
+  "title": "A name isn't defined",
+  "cause": "The code uses a variable or function that doesn't exist there: a typing mistake, or a missing import.",
+  "steps": [
+   "Look for the name in the message, and correct or import it.",
+   "A linter such as Ruff or ESLint finds these before they run."
+  ],
+  "commands": {
+   "python": [
+    "ruff check ."
+   ],
+   "node": [
+    "npx eslint ."
+   ]
+  }
+ },
+ {
+  "match": "zerodivisionerror|division by zero",
+  "title": "The code divided by zero",
+  "cause": "The number that the code divides by was 0, such as the count of an empty list.",
+  "steps": [
+   "Check for 0 before you divide, and choose what the result means then."
+  ]
+ },
+ {
+  "match": "recursionerror|maximum (recursion depth|call stack)",
+  "title": "A function calls itself without end",
+  "cause": "Functions call each other in a circle until the memory for calls is used up.",
+  "steps": [
+   "Look in the trace for the functions that repeat.",
+   "Add the condition that ends the calls."
+  ]
+ },
+ {
+  "match": "heap out of memory|memoryerror|cannot allocate memory|out of memory|worker .* was sent sigkill",
+  "title": "The memory is used up",
+  "cause": "The application or another program needs more memory than the server has.",
+  "steps": [
+   "Read large tables and files in parts, not all at once.",
+   "Run fewer processes on the server, or give it more memory."
+  ]
+ },
+ {
+  "match": "unhandled ?(promise )?rejection|err_unhandled_rejection",
+  "title": "A promise failed without a handler",
+  "cause": "An async function failed, and nothing waits for it. Node.js then stops the process.",
+  "steps": [
+   "Open the file and line shown with the issue.",
+   "Await the function inside try and catch, or add a catch to it."
+  ]
+ },
+ {
+  "match": "worker timeout|worker exiting|critical worker",
+  "title": "A worker took too long",
+  "cause": "The server stopped a worker process that didn't answer in time.",
+  "steps": [
+   "Find what was slow: the entries just before tell which request it was.",
+   "Move long work out of the request.",
+   "Raise the server's time limit only when the work really needs it."
+  ]
+ },
+ {
+  "match": "address already in use|eaddrinuse|only one usage of each socket address",
+  "title": "The port is taken",
+  "cause": "Another program, often an earlier start of the application, listens on the same port.",
+  "steps": [
+   "Stop the other program, or choose another port."
+  ]
+ },
+ {
+  "match": "enotfound|getaddrinfo|name or service not known|nodename nor servname|temporary failure in name resolution|eai_again",
+  "title": "A host name can't be found",
+  "cause": "The name in an address is misspelled, or the server can't reach its DNS.",
+  "steps": [
+   "Compare the host in the message with the settings.",
+   "Look the name up from the same server, such as with nslookup."
+  ]
+ },
+ {
+  "match": "certificate.verify.failed|certificate (has expired|verify)|self.signed certificate|unable to verify the first|\\bssl(error|:)|cert_",
+  "title": "The secure connection failed",
+  "cause": "The other server's certificate has expired, belongs to another name, or comes from an authority that this server doesn't know.",
+  "steps": [
+   "Open the address in a browser and look at its certificate.",
+   "Update the system's certificate authorities, and check this server's clock.",
+   "Don't turn the check off. It protects the data on its way."
+  ]
+ },
+ {
+  "match": "timed? ?out|etimedout|esockettimedout|deadline exceeded|statement timeout|\\b57014\\b",
+  "title": "Something took too long",
+  "cause": "A query or another service didn't finish in the time it has.",
+  "steps": [
+   "Find what is slow. The SQL or the address in the message tells.",
+   "For SQL, look at its plan with EXPLAIN, and add an index for the columns it filters by.",
+   "Move long work out of the request."
+  ]
+ },
+ {
+  "match": "connection ?refused|econnrefused|actively refused",
+  "title": "A service doesn't accept connections",
+  "cause": "No program listens at the address in the message. The service is stopped, or the host or port is wrong.",
+  "steps": [
+   "Check that the service is running.",
+   "Compare the host and port with the settings.",
+   "In a container, use the name of the service, not 127.0.0.1."
+  ]
+ },
+ {
+  "match": "broken ?pipe|econnreset|epipe|connection ?reset|connection ?aborted|clientdisconnect|socket hang up|request aborted",
+  "title": "The other side closed the connection",
+  "cause": "The visitor left the page before it was done, or another service ended the connection.",
+  "steps": [
+   "A few of these are normal and need nothing.",
+   "If one page has many, it's probably slow. Find out why."
+  ]
+ },
+ {
+  "match": "no space left on device|enospc|not enough space on the disk",
+  "title": "The disk is full",
+  "cause": "The application can't write logs, uploads or data any more.",
+  "steps": [
+   "Free space now. Old logs, backups and builds are the usual cause.",
+   "Keep fewer days of logs.",
+   "Set up a warning before the disk is full again."
+  ]
+ },
+ {
+  "match": "permission ?denied|permissionerror|\\beacces\\b|\\beperm\\b|access is denied|read-only file system",
+  "title": "The application may not use a file",
+  "cause": "The user that runs the application lacks the right to read or write the path in the message.",
+  "steps": [
+   "Find out which user runs the application.",
+   "Give that user the right to the path, and not to more. Don't open the folder to everyone."
+  ]
+ },
+ {
+  "match": "too many open files|emfile",
+  "title": "Too many files are open",
+  "cause": "The code opens files or connections and doesn't close them, or the server's limit is low.",
+  "steps": [
+   "Look for files and connections that the code doesn't close.",
+   "Raise the limit of open files for the service."
+  ]
+ },
+ {
+  "match": "no such file or directory|filenotfounderror|enoent|cannot find the (file|path)",
+  "title": "A file is missing",
+  "cause": "The path in the message doesn't exist on this server.",
+  "steps": [
+   "Check the path. A relative path starts at the folder the application runs in.",
+   "Make sure that the deployment copies the file.",
+   "If the file may be missing, handle that case in the code."
+  ]
+ },
+ {
+  "match": "jsondecodeerror|unexpected (token|end of json)|expecting value|is not valid json",
+  "title": "The JSON isn't what the code expects",
+  "cause": "The text isn't JSON. Services often send an HTML page when they fail.",
+  "steps": [
+   "Check the status of the answer before you read its body.",
+   "Log the first part of the body, without secrets, to see what came."
+  ]
+ },
+ {
+  "match": "unicode(de|en)codeerror",
+  "title": "A text has another encoding",
+  "cause": "The code read or wrote text with the wrong encoding, often the default of Windows.",
+  "steps": [
+   "Name the encoding when you open the file, such as encoding=\"utf-8\"."
+  ]
+ },
+ {
+  "match": "invalid literal for|could not convert string|decimal\\.invalidoperation|conversionsyntax",
+  "title": "A text isn't a number",
+  "cause": "The code turned a text, often from an address or a form, into a number, but it has other characters.",
+  "steps": [
+   "Check the value first.",
+   "Answer with 404 or 422 instead of an error page."
+  ]
+ },
+ {
+  "match": "validationerror|zoderror",
+  "title": "A value was refused",
+  "cause": "The data breaks a rule of its model or schema, and the code didn't catch that.",
+  "steps": [
+   "Read which field the message names.",
+   "Catch the error where the data comes in, and show the message to the visitor."
+  ]
+ },
+ {
+  "match": "the scheduled task .* (failed|couldn't start)",
+  "title": "A scheduled task failed",
+  "cause": "The function of the task ended with an error. The next run starts as usual.",
+  "steps": [
+   "Open the page Scheduling and read the output of the task.",
+   "Fix the cause, and run the task again there."
+  ]
+ },
+ {
+  "match": "deprecat|removedin|will be removed",
+  "title": "The code uses something old",
+  "cause": "A package will drop a feature that the code still uses. It works until you update the package.",
+  "steps": [
+   "Read what the message offers in its place, and change the code.",
+   "Do this before the next large update of the package."
+  ]
+ },
+ {
+  "match": "^(not found|bad request|unauthorized|forbidden|method not allowed)\\b|not found: /|\\b404\\b",
+  "title": "A request was refused",
+  "cause": "A visitor or a bot asked for a page that doesn't exist or isn't allowed. A few of these are normal.",
+  "steps": [
+   "If one address repeats, look for a wrong link to it, or add a redirect.",
+   "If the addresses look strange, they come from bots, and nothing needs to be done."
+  ]
+ },
+ {
+  "match": "slow (query|sql)",
+  "title": "A query is slow",
+  "cause": "The database needs long for the statement, usually because it reads the whole table.",
+  "steps": [
+   "Look at the query's plan with EXPLAIN.",
+   "Add an index for the columns it filters and sorts by.",
+   "Select fewer rows, and load related rows in one query."
+  ]
+ }
+]

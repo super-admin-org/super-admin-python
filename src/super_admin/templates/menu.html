@@ -1,0 +1,12 @@
+{# The items of the sidebar. The menu page asks for them again after a change. #}
+{% macro branch(item) %}
+<li>
+    {% if item.children|length %}
+    <span class="glass-menu-item w-full"><i class="{{ item.icon }} w-5 text-center text-base opacity-70" aria-hidden="true"></i> <span class="sidebar-text">{{ item.title }}</span></span>
+    <ul class="ml-4 pl-3 border-l border-white/[0.08] space-y-0.5 mt-0.5">{% for child in item.children %}{{ branch(child) }}{% endfor %}</ul>
+    {% else %}
+    <a href="{{ item.url }}" class="glass-menu-item"><i class="{{ item.icon }} w-5 text-center text-base opacity-70" aria-hidden="true"></i> <span class="sidebar-text">{{ item.title }}</span></a>
+    {% endif %}
+</li>
+{% endmacro %}
+{% for item in panel.menu %}{{ branch(item) }}{% endfor %}

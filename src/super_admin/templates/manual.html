@@ -1,0 +1,27 @@
+{# The user manual of the page. Each text is a list with one text for each language that the Panel settings show. #}
+{% macro words(texts) %}{% for text in texts %}{% if not loop.first %} · {% endif %}<span lang="{{ text.lang }}">{{ text.text }}</span>{% endfor %}{% endmacro %}
+{% macro lines(texts) %}{% for text in texts %}<span class="manual-text" lang="{{ text.lang }}">{{ text.text }}</span>{% endfor %}{% endmacro %}
+<details id="page-manual" class="manual-box" open data-manual-box data-manual-page="{{ panel.manual.page }}">
+    <summary class="manual-summary"><i class="icon-question-circle" aria-hidden="true"></i> <span>{{ words(panel.manual.heading) }}</span></summary>
+    <div class="manual-body">
+        {% for text in panel.manual.intro %}<p class="manual-intro" lang="{{ text.lang }}">{{ text.text }}</p>{% endfor %}
+        {% if panel.manual.needs|length %}
+        <div class="manual-needs">
+            <h4>{{ words(panel.manual.needs_heading) }}</h4>
+            <ul>
+                {% for need in panel.manual.needs %}<li><i class="icon-link" aria-hidden="true"></i> <span>{% if need.url %}<a href="{{ need.url }}">{{ need.title }}</a>{% else %}<strong>{{ need.title }}</strong>{% endif %}: {{ lines(need.texts) }}</span></li>{% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        {% if panel.manual.steps|length %}
+        <ol class="manual-steps">
+            {% for step in panel.manual.steps %}<li{% if step.target %} data-manual-step="{{ step.target }}"{% endif %}>{{ lines(step.texts) }}</li>{% endfor %}
+        </ol>
+        {% endif %}
+        <div class="manual-links">
+            {% if panel.manual.steps|length %}<button type="button" class="manual-mark" data-manual-mark aria-pressed="false" hidden><i class="icon-map-marker-alt" aria-hidden="true"></i> {{ panel.manual.show }}</button>{% endif %}
+            {% for link in panel.manual.docs %}<a href="{{ link.url }}" lang="{{ link.lang }}" target="_blank" rel="noopener"><i class="icon-book" aria-hidden="true"></i> {{ link.label }}</a>{% endfor %}
+            {% if panel.manual.settings %}<a href="{{ panel.manual.settings }}" class="manual-settings"><i class="icon-cog" aria-hidden="true"></i> {{ panel.manual.settings_label }}</a>{% endif %}
+        </div>
+    </div>
+</details>

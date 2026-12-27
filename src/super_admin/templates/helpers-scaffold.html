@@ -1,0 +1,62 @@
+{% extends "layout.html" %}
+{% block content %}
+{% macro buttons(replace) %}
+<label class="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="replace" value="1"{% if replace %} checked{% endif %}> Replace a file that exists</label>
+<div class="flex flex-wrap gap-2">
+    <button type="submit" name="do" value="preview" class="glass-btn glass-btn-secondary text-sm" data-manual="preview"><i class="icon-eye"></i> Preview</button>
+    <button type="submit" name="do" value="write" class="glass-btn glass-btn-primary text-sm" data-manual="write"><i class="icon-save"></i> Write files</button>
+</div>
+{% endmacro %}
+{% if page.error %}<div class="glass-alert-danger mb-4" role="alert">{{ page.error }}</div>{% endif %}
+{% if page.files|length %}
+<div class="glass-card mb-4" data-scaffold-result>
+    <div class="px-5 py-3 border-b border-gray-200/30"><h2 class="text-sm font-semibold text-gray-700">{% if page.written %}Written{% else %}Preview: nothing is written yet{% endif %}</h2></div>
+    <div class="p-5 space-y-4">
+        {% for file in page.files %}
+        <div>
+            <p class="font-mono text-sm text-gray-700 break-all mb-1">{{ file.path }}</p>
+            <pre class="max-h-96 overflow-auto rounded-lg bg-gray-900 p-4 font-mono text-xs leading-relaxed text-gray-100">{{ file.code }}</pre>
+        </div>
+        {% endfor %}
+        {% if page.written %}
+        <h3 class="text-sm font-semibold text-gray-700">Next steps</h3>
+        <ol class="list-decimal pl-5 space-y-2 text-sm text-gray-700">
+            {% for step in page.steps %}<li>{{ step.text }}<pre class="mt-1 rounded-lg bg-gray-800 text-gray-100 text-xs px-4 py-3 overflow-x-auto">{{ step.code }}</pre></li>
+            {% endfor %}
+        </ol>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+    <div class="glass-card self-start" data-manual="existing">
+        <div class="px-5 py-3 border-b border-gray-200/30"><h2 class="text-sm font-semibold text-gray-700">A {{ page.existing|lower }} that exists</h2></div>
+        <form method="POST" action="{{ page.action }}" class="p-5 space-y-3">
+            <input type="hidden" name="_token" value="{{ panel.csrf }}"><input type="hidden" name="what" value="{{ page.what }}">
+            {% if page.choices|length %}
+            <label for="scaffold-model" class="block text-sm font-medium text-gray-700">{{ page.existing }}</label>
+            <select id="scaffold-model" name="model" class="glass-select w-full">
+                {% for one in page.choices %}<option{% if one == page.sent.model %} selected{% endif %}>{{ one }}</option>{% endfor %}
+            </select>
+            <p class="text-xs text-gray-500">Writes its pages: a list, a form, a search and filters.</p>
+            {{ buttons(page.replace) }}
+            {% else %}<p class="text-sm text-gray-500">Each one has its pages already.</p>{% endif %}
+        </form>
+    </div>
+    {% if page.makes_new %}
+    <div class="glass-card lg:col-span-2" data-manual="new">
+        <div class="px-5 py-3 border-b border-gray-200/30"><h2 class="text-sm font-semibold text-gray-700">{{ page.new_title }}</h2></div>
+        <form method="POST" action="{{ page.action }}" class="p-5 space-y-3">
+            <input type="hidden" name="_token" value="{{ panel.csrf }}"><input type="hidden" name="what" value="new">
+            <label for="scaffold-name" class="block text-sm font-medium text-gray-700">{{ page.name_label }}</label>
+            <input type="text" id="scaffold-name" name="name" value="{{ page.sent.name }}" placeholder="{{ page.name_hint }}" spellcheck="false" autocomplete="off" class="glass-input w-full font-mono text-sm">
+            <label for="scaffold-fields" class="block text-sm font-medium text-gray-700">Fields, one on each line</label>
+            <textarea id="scaffold-fields" name="fields" rows="8" spellcheck="false" placeholder="title string&#10;price decimal?&#10;status choice:draft,live&#10;{{ page.target }}" class="glass-input w-full font-mono text-sm">{{ page.sent.fields }}</textarea>
+            <p class="text-xs text-gray-500">A name and a type: {% for kind in page.kinds %}<code>{{ kind }}</code>{% if not loop.last %}, {% endif %}{% endfor %}. A question mark after the type lets the field be empty. Add <code>unique</code> or <code>index</code> at the end when you need it.</p>
+            <label class="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="stamps" value="1"{% if page.stamps %} checked{% endif %}> Add created_at and updated_at</label>
+            {{ buttons(page.replace) }}
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

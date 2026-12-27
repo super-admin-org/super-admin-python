@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ panel.title }} | Login</title>
+    <link rel="stylesheet" href="{{ panel.assets }}/super-admin.css?v={{ panel.version }}">
+    {% for url in panel.styles %}<link rel="stylesheet" href="{{ url }}">{% endfor %}
+    {% if panel.manual %}<script src="{{ panel.assets }}/super-admin-js.js?v={{ panel.version }}" defer></script>{% endif %}
+    {% for url in panel.scripts %}<script src="{{ url }}" defer></script>{% endfor %}
+</head>
+<body class="bc-auth">
+    <main class="bc-auth-box">
+        <h1 class="bc-auth-title">{{ panel.title }}</h1>
+        <div class="bc-auth-card">
+            <p class="bc-auth-lead">Log in to start your session</p>
+            <form action="{{ page.action }}" method="POST">
+                <input type="hidden" name="_token" value="{{ panel.csrf }}">
+
+                <div class="bc-auth-field">
+                    <label for="username">Username</label>
+                    {% if page.error %}<div class="glass-alert-danger bc-auth-error" role="alert">{{ page.error }}</div>{% endif %}
+                    <div class="bc-input-group">
+                        <span class="bc-input-group-text"><i class="icon-user"></i></span>
+                        <input type="text" name="username" id="username" value="{{ page.username }}" required autofocus autocomplete="username" class="glass-input" placeholder="Username">
+                    </div>
+                </div>
+
+                <div class="bc-auth-field">
+                    <label for="password">Password</label>
+                    <div class="bc-input-group">
+                        <span class="bc-input-group-text"><i class="icon-lock"></i></span>
+                        <input type="password" name="password" id="password" required autocomplete="current-password" class="glass-input" placeholder="Password">
+                    </div>
+                </div>
+
+                <div class="bc-auth-actions">
+                    <label for="remember" class="bc-auth-check">
+                        <input type="checkbox" name="remember" id="remember" value="1">
+                        Remember me
+                    </label>
+                    <button type="submit" class="glass-btn glass-btn-primary" data-manual="login">Login</button>
+                </div>
+            </form>
+        </div>
+        <p class="bc-auth-footer">Powered by <a href="https://super-admin.org/" target="_blank" rel="noopener">Super Admin</a></p>
+        {% if panel.manual %}{% include "manual.html" %}{% endif %}
+    </main>
+</body>
+</html>

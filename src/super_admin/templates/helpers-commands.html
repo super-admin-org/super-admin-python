@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+{% block content %}
+{% set result = page.result %}
+<div class="glass-card mb-4">
+    <form method="POST" action="{{ page.action }}" class="p-5 space-y-3">
+        <input type="hidden" name="_token" value="{{ panel.csrf }}">
+        <h1 class="text-sm font-semibold text-gray-700">{{ page.title }}</h1>
+        <div class="flex gap-2">
+            <label for="command" class="sr-only">Command</label>
+            <input type="text" id="command" name="command" value="{{ page.command }}" spellcheck="false" autocomplete="off" placeholder="Type a command, or choose one below" class="glass-input min-w-0 flex-1 font-mono text-sm">
+            <button type="submit" class="glass-btn glass-btn-primary text-sm" data-manual="run"><i class="icon-play"></i> Run</button>
+        </div>
+        <p class="text-xs text-gray-500">A command can't ask questions here. Run a long one in a terminal.</p>
+    </form>
+    {% if result %}
+    <div class="border-t border-gray-200/30 p-5" data-command-output>
+        <div class="flex flex-wrap items-center gap-2 mb-2 text-xs text-gray-500">
+            {% if result.error %}<span class="badge bg-danger">Stopped</span>{% elif result.code %}<span class="badge bg-danger">Failed, exit code {{ result.code }}</span>{% else %}<span class="badge bg-success">Done</span>{% endif %}
+            <span>{{ result.took }}</span>
+        </div>
+        {% if result.error %}<div class="glass-alert-danger mb-2" role="alert"><span class="whitespace-pre-wrap">{{ result.error }}</span></div>{% endif %}
+        {% if result.output or not result.error %}<pre class="max-h-96 overflow-auto rounded-lg bg-gray-900 p-4 font-mono text-xs leading-relaxed text-gray-100 whitespace-pre-wrap break-all">{{ result.output or "The command printed nothing." }}</pre>{% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<div class="glass-card">
+    <div class="px-5 py-3 border-b border-gray-200/30">
+        <h2 class="text-sm font-semibold text-gray-700">All commands</h2>
+        <p class="text-xs text-gray-500">Choose one to put it in the box.</p>
+    </div>
+    <div class="p-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3" data-manual="commands">
+        {% for group in page.groups %}
+        <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">{{ group.name }}</h3>
+            <ul class="space-y-0.5">
+                {% for one in group.commands %}<li><a href="{{ page.address }}?command={{ one.name|urlencode }}" class="font-mono text-sm text-primary-600 hover:underline">{{ one.name }}</a> <span class="text-xs text-gray-500">{{ one.help }}</span></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

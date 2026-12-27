@@ -1,0 +1,108 @@
+{# The parts of a list: its cells, the inputs of its filters, and the forms of its actions. #}
+{% macro cell(c) %}
+{% if not c.kind %}{{ c.shown }}
+{%- else -%}
+<div class="cell-inline" data-inline="{{ c.name }}" data-inline-cell="{{ c.n }}" data-inline-url="{{ c.url }}">
+{% if c.kind == "switch" or c.kind == "switches" %}
+    <div class="flex flex-col gap-1">
+        {% for one in c.switches %}<label class="form-switch inline-flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" role="switch" name="{{ one.name }}" value="1" data-off="0" data-inline-switch class="form-check-input"{% if one.on %} checked{% endif %}{% if c.kind == "switch" %} aria-label="{{ one.label }}"{% endif %}>{% if c.kind == "switches" %} {{ one.label }}{% endif %}</label>{% endfor %}
+    </div>
+{% elif c.kind == "order" %}
+    <div class="inline-flex items-center gap-1">{{ c.shown }}
+        <button type="button" class="cell-inline-open" data-inline-move="up" title="Move up"><i class="icon-arrow-up" aria-hidden="true"></i><span class="sr-only">Move up</span></button>
+        <button type="button" class="cell-inline-open" data-inline-move="down" title="Move down"><i class="icon-arrow-down" aria-hidden="true"></i><span class="sr-only">Move down</span></button>
+    </div>
+{% elif c.kind == "select" %}
+    <select name="{{ c.name }}" data-inline-select data-value="{{ c.value }}" aria-label="Change the value" class="glass-select text-sm py-1">
+        {% for option in c.options %}<option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>{% endfor %}
+    </select>
+{% else %}
+    <div class="inline-flex items-center gap-1" data-inline-shown>{% if c.shown %}{{ c.shown }}{% else %}<span class="text-gray-400">Empty</span>{% endif %}
+        <button type="button" class="cell-inline-open" data-inline-open title="Change"><i class="icon-edit" aria-hidden="true"></i><span class="sr-only">Change</span></button>
+    </div>
+    <form data-inline-form hidden class="flex items-start gap-1"{% if c.kind == "checkboxes" %} data-inline-list{% endif %}>
+        {% if c.kind == "textarea" %}<textarea name="{{ c.name }}" rows="3" aria-label="New value" class="glass-input text-sm">{{ c.value }}</textarea>
+        {% elif c.kind == "text" %}<input type="{{ c.type }}" name="{{ c.name }}" value="{{ c.value }}" aria-label="New value" class="glass-input text-sm py-1"{% if c.type != "text" %} step="any"{% endif %}>
+        {% else %}<div class="flex flex-col gap-1" role="{% if c.kind == "radio" %}radiogroup{% else %}group{% endif %}" aria-label="New value">{% for option in c.options %}<label class="inline-flex items-center gap-2 text-sm text-gray-700"><input type="{% if c.kind == "radio" %}radio{% else %}checkbox{% endif %}" name="{{ c.name }}{% if c.kind == "checkboxes" %}[]{% endif %}" value="{{ option.value }}"{% if option.selected %} checked{% endif %}> {{ option.label }}</label>{% endfor %}</div>
+        {% endif %}
+        <button type="submit" class="glass-btn glass-btn-primary glass-btn-xs" title="Save"><i class="icon-check"></i><span class="sr-only">Save</span></button>
+        <button type="button" class="glass-btn glass-btn-secondary glass-btn-xs" data-inline-cancel title="Cancel"><i class="icon-times"></i><span class="sr-only">Cancel</span></button>
+    </form>
+{% endif %}
+    <p class="mt-1 text-xs text-red-600" role="alert" data-inline-error hidden></p>
+</div>
+{%- endif %}
+{% endmacro %}
+
+{% macro filter(f) %}
+<div>
+    {% if f.input == "range" or f.input == "checkboxes" %}<span class="block mb-1 text-xs font-medium text-gray-600">{{ f.label }}</span>
+    {% else %}<label for="filter-{{ f.param }}" class="block mb-1 text-xs font-medium text-gray-600">{{ f.label }}</label>{% endif %}
+    {% if f.input == "range" %}
+    <div class="flex items-center gap-2">
+        <input type="{{ f.type }}" name="{{ f.param }}.from" value="{{ f.low }}"{% if f.type != "text" and f.type != "date" %} step="any"{% endif %} form="grid-form" aria-label="{{ f.label }}, from" class="glass-input text-sm" style="min-width: 0">
+        <span class="text-gray-400" aria-hidden="true">–</span>
+        <input type="{{ f.type }}" name="{{ f.param }}.to" value="{{ f.high }}"{% if f.type != "text" and f.type != "date" %} step="any"{% endif %} form="grid-form" aria-label="{{ f.label }}, to" class="glass-input text-sm" style="min-width: 0">
+    </div>
+    {% elif f.input == "checkboxes" %}
+    <div class="flex flex-wrap gap-x-4 gap-y-1 pt-1">
+        {% for option in f.options %}<label class="inline-flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="{{ f.param }}" value="{{ option.value }}" form="grid-form"{% if option.selected %} checked{% endif %}> {{ option.label }}</label>{% endfor %}
+    </div>
+    {% elif f.input == "select" %}
+    <select id="filter-{{ f.param }}" name="{{ f.param }}" form="grid-form" class="glass-select text-sm w-full">
+        <option value="">All</option>
+        {% for option in f.options %}<option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>{% endfor %}
+    </select>
+    {% else %}
+    <div class="flex items-center gap-2">
+        {% if f.input == "compare" %}
+        <select name="{{ f.param }}.op" form="grid-form" aria-label="{{ f.label }}, how to compare" class="glass-select text-sm" style="width: 9rem">
+            {% for option in f.operators %}<option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <input id="filter-{{ f.param }}" type="{{ f.type }}" name="{{ f.param }}" value="{{ f.value }}"{% if f.type != "text" and f.type != "date" and f.type != "month" %} step="any"{% endif %} form="grid-form" class="glass-input text-sm w-full">
+    </div>
+    {% endif %}
+    {% if f.help %}<p class="mt-1 text-xs text-gray-500">{{ f.help }}</p>{% endif %}
+    {% if f.error %}<p class="mt-1 text-xs text-red-600" role="alert">{{ f.error }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{# A button that runs an action. A row action has the row's ID. #}
+{% macro button(a, id, size) %}
+<button type="{% if a.cells|length %}button{% else %}submit{% endif %}" form="action-{{ a.key }}"{% if id %} name="ids[]" value="{{ id }}"{% endif %}{% if a.cells|length %} data-grid-action-open{% endif %} class="glass-btn glass-btn-{% if a.danger %}danger{% else %}secondary{% endif %} {{ size }}" title="{{ a.label }}"><i class="{{ a.icon }}"></i> <span{% if size == "glass-btn-xs" %} class="sr-only"{% endif %}>{{ a.label }}</span></button>
+{% endmacro %}
+
+{% macro action_forms(actions, csrf, fields) %}
+{% for a in actions %}
+{% if a.cells|length %}
+<div id="action-{{ a.key }}-modal" class="glass-modal hidden" role="dialog" aria-modal="true" aria-labelledby="action-{{ a.key }}-title"{% if a.open %} data-grid-action-reopen{% endif %}>
+    <div class="glass-modal-dialog">
+        <div class="glass-modal-content">
+            <form id="action-{{ a.key }}" method="POST" action="{{ a.url }}"{% if a.uploads %} enctype="multipart/form-data"{% endif %} data-grid-action-form="{{ a.kind }}">
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                <div data-grid-action-ids>{% for id in a.ids %}<input type="hidden" name="ids[]" value="{{ id }}">{% endfor %}</div>
+                <div class="flex items-center justify-between border-b border-gray-200/60 px-5 py-3">
+                    <h2 id="action-{{ a.key }}-title" class="text-sm font-semibold text-gray-800">{{ a.label }}</h2>
+                    <button type="button" class="text-gray-400 hover:text-gray-600" data-sa-dismiss="modal" aria-label="Close"><i class="icon-times"></i></button>
+                </div>
+                <div class="space-y-4 px-5 py-4">
+                    {% if a.error %}<div class="glass-alert-danger" role="alert">{{ a.error }}</div>{% endif %}
+                    {% for one in a.cells %}{{ fields.field(one) }}{% endfor %}
+                </div>
+                <div class="flex justify-end gap-2 border-t border-gray-200/60 px-5 py-3">
+                    <button type="button" class="glass-btn glass-btn-secondary text-sm" data-sa-dismiss="modal">Cancel</button>
+                    <button type="submit" class="glass-btn glass-btn-{% if a.danger %}danger{% else %}primary{% endif %} text-sm">{{ a.label }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% else %}
+<form id="action-{{ a.key }}" method="POST" action="{{ a.url }}" class="hidden" data-grid-action-form="{{ a.kind }}"{% if a.confirm %} data-grid-confirm="{{ a.confirm }}"{% endif %}>
+    <input type="hidden" name="_token" value="{{ csrf }}">
+    <div data-grid-action-ids></div>
+</form>
+{% endif %}
+{% endfor %}
+{% endmacro %}

@@ -1,0 +1,377 @@
+{
+  "generic": {
+    "list": {
+      "title": "{title}: list",
+      "english": "This list shows the rows of {title}. Find a row, open it, or change many rows at once.",
+      "bangla": "এই তালিকায় {title}-এর সারিগুলো দেখা যায়। সারি খুঁজুন, খুলুন, বা একসাথে অনেক সারি বদলান।",
+      "steps": [
+        {"target": "[data-grid-create]", "english": "Press New to add a row.", "bangla": "নতুন সারি যোগ করতে New চাপুন।"},
+        {"target": "[data-grid-search]", "english": "Type in the search box and press Enter to find rows.", "bangla": "সার্চ বক্সে লিখে Enter চাপুন, মিলে যাওয়া সারিগুলো দেখাবে।"},
+        {"target": "[data-sa-target=\"#grid-filter\"]", "english": "Open Filter to narrow the rows by their columns.", "bangla": "কলাম দিয়ে সারি ছেঁকে নিতে Filter খুলুন।"},
+        {"target": "[data-manual=\"row-actions\"]", "english": "Use the buttons of a row to view, edit or delete it.", "bangla": "কোনো সারি দেখতে, এডিট করতে বা মুছতে সেই সারির বাটনগুলো ব্যবহার করুন।"},
+        {"target": "[data-grid-select-all]", "english": "Tick rows, then choose above the list what to do with all of them, such as Delete.", "bangla": "সারিগুলো টিক দিন, তারপর তালিকার উপরে সবগুলোর জন্য কাজ বেছে নিন, যেমন Delete।"},
+        {"target": "[data-manual=\"export\"]", "english": "Press Export to download the rows as a file.", "bangla": "সারিগুলো ফাইল হিসেবে ডাউনলোড করতে Export চাপুন।"},
+        {"target": "[data-manual=\"columns\"]", "english": "Press Columns to show or hide columns.", "bangla": "কলাম দেখাতে বা লুকাতে Columns চাপুন।"},
+        {"target": "[data-grid-drag]", "english": "Drag a row by its handle to change the order, then press Save order.", "bangla": "হ্যান্ডেল ধরে সারি টেনে ক্রম বদলান, তারপর Save order চাপুন।"},
+        {"target": "[data-manual=\"pagination\"]", "english": "Move between the pages of the list at its bottom.", "bangla": "তালিকার নিচে এক পেজ থেকে আরেক পেজে যান।"}
+      ],
+      "docs": "lists"
+    },
+    "form": {
+      "title": "{title}: form",
+      "english": "Add a row to {title}, or change one.",
+      "bangla": "{title}-এ নতুন সারি যোগ করুন, বা কোনো সারি বদলান।",
+      "steps": [
+        {"target": "[data-manual=\"fields\"]", "english": "Fill in the fields. Those marked * are required. A red message under a field says what to fix.", "bangla": "ঘরগুলো পূরণ করুন। * চিহ্নিত ঘর পূরণ করা বাধ্যতামূলক। কোনো ঘরের নিচে লাল লেখা থাকলে সেটি ঠিক করুন।"},
+        {"target": "[data-manual=\"after-save\"]", "english": "Choose the page that opens after saving: the list, the row, this form again, or a new form.", "bangla": "সেভের পরে কোন পেজ খুলবে বেছে নিন: তালিকা, সারিটি, আবার এই ফর্ম, বা নতুন ফর্ম।"},
+        {"target": "[data-manual=\"save\"]", "english": "Press Save.", "bangla": "Save চাপুন।"}
+      ],
+      "docs": "forms"
+    },
+    "show": {
+      "title": "{title}: detail",
+      "english": "This page shows one row of {title} in full.",
+      "bangla": "এই পেজে {title}-এর একটি সারির সব তথ্য দেখা যায়।",
+      "steps": [
+        {"target": "[data-manual=\"edit\"]", "english": "Press Edit to change the row.", "bangla": "সারিটি বদলাতে Edit চাপুন।"},
+        {"target": "[data-manual=\"list\"]", "english": "Press List to go back to all the rows.", "bangla": "সব সারিতে ফিরতে List চাপুন।"}
+      ],
+      "docs": "details"
+    },
+    "tree": {
+      "title": "{title}: tree",
+      "english": "The rows of {title} are shown as a tree. Drag them to change their order and their parent.",
+      "bangla": "{title}-এর সারিগুলো গাছের মতো দেখানো হয়। টেনে এনে ক্রম ও প্যারেন্ট বদলান।",
+      "steps": [
+        {"target": "[data-menu-tree]", "english": "Drag a row up, down, or onto another row to put it inside.", "bangla": "সারিকে উপরে, নিচে বা অন্য সারির ভেতরে টেনে আনুন।"},
+        {"target": "[data-menu-expand]", "english": "Press Expand or Collapse to open or close every branch.", "bangla": "সব শাখা খুলতে বা বন্ধ করতে Expand বা Collapse চাপুন।"},
+        {"target": "[data-menu-save]", "english": "Press Save order to keep the new order.", "bangla": "নতুন ক্রম রাখতে Save order চাপুন।"}
+      ],
+      "docs": "tree"
+    }
+  },
+  "pages": {
+    "auth/login": {
+      "title": "Login",
+      "english": "Log in with the account an administrator gave you. A developer makes the first account with the command install.",
+      "bangla": "প্রশাসকের দেওয়া অ্যাকাউন্ট দিয়ে লগইন করুন। প্রথম অ্যাকাউন্টটি ডেভেলপার install কমান্ড দিয়ে তৈরি করেন।",
+      "steps": [
+        {"target": "#username", "english": "Type your username.", "bangla": "আপনার ইউজারনেম লিখুন।"},
+        {"target": "#password", "english": "Type your password.", "bangla": "আপনার পাসওয়ার্ড লিখুন।"},
+        {"target": "#remember", "english": "Tick Remember me to stay logged in on this computer.", "bangla": "এই কম্পিউটারে লগইন থাকতে Remember me টিক দিন।"},
+        {"target": "[data-manual=\"login\"]", "english": "Press Login. When your account uses two-factor login, the next page asks for a code.", "bangla": "Login চাপুন। অ্যাকাউন্টে টু-ফ্যাক্টর লগইন চালু থাকলে পরের পেজে একটি কোড চাইবে।"}
+      ],
+      "docs": "login"
+    },
+    "auth/two-factor/challenge": {
+      "title": "Two-factor code",
+      "english": "Your account uses two-factor login: prove that it is you with a code.",
+      "bangla": "আপনার অ্যাকাউন্টে টু-ফ্যাক্টর লগইন চালু: কোড দিয়ে প্রমাণ করুন যে এটি আপনি।",
+      "steps": [
+        {"target": "#code", "english": "Open your authenticator app and type the 6-digit code it shows.", "bangla": "অথেন্টিকেটর অ্যাপ খুলে সেখানে দেখানো ৬ সংখ্যার কোডটি লিখুন।"},
+        {"target": "[data-manual=\"verify\"]", "english": "Press Verify.", "bangla": "Verify চাপুন।"},
+        {"target": "[data-manual=\"recovery\"]", "english": "Lost your phone? Open Use a recovery code and type one of the codes you saved.", "bangla": "ফোন হারিয়েছেন? Use a recovery code খুলে সংরক্ষিত একটি রিকভারি কোড লিখুন।"}
+      ],
+      "docs": "login"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "english": "The dashboard is the first page after login.",
+      "bangla": "লগইনের পরে প্রথম পেজ হলো ড্যাশবোর্ড।",
+      "steps": [
+        {"target": "[data-manual=\"cards\"]", "english": "Each card counts the rows of a resource. Press a card to open its list.", "bangla": "প্রতিটি কার্ড একটি রিসোর্সের সারি গোনে। কার্ড চাপলে তার তালিকা খোলে।"},
+        {"target": "#sidebar", "english": "Open the pages you may use from the menu on the left.", "bangla": "বাঁয়ের মেনু থেকে আপনার অনুমতি থাকা পেজগুলো খুলুন।"},
+        {"target": "#user-menu", "english": "Your name, at the top right, opens your settings, two-factor login and Log out.", "bangla": "উপরে ডানে আপনার নাম চাপলে নিজের সেটিংস, টু-ফ্যাক্টর লগইন ও লগআউট পাবেন।"}
+      ],
+      "docs": "dashboard"
+    },
+    "auth/setting": {
+      "title": "User setting",
+      "english": "Change your own name and password.",
+      "bangla": "নিজের নাম ও পাসওয়ার্ড বদলান।",
+      "steps": [
+        {"target": "#name", "english": "Change your name.", "bangla": "নাম বদলান।"},
+        {"target": "#password", "english": "To change your password, type the new one, and the current one below it. Leave both empty to keep it.", "bangla": "পাসওয়ার্ড বদলাতে নতুনটি লিখুন, তার নিচে বর্তমানটি লিখুন। আগেরটি রাখতে দুটো ঘরই খালি রাখুন।"},
+        {"target": "[data-manual=\"save\"]", "english": "Press Save.", "bangla": "Save চাপুন।"}
+      ],
+      "docs": "account"
+    },
+    "auth/two-factor": {
+      "title": "Two-factor login",
+      "english": "Protect your account with a code from an authenticator app, such as Google Authenticator or Microsoft Authenticator.",
+      "bangla": "Google Authenticator বা Microsoft Authenticator-এর মতো অ্যাপের কোড দিয়ে অ্যাকাউন্ট সুরক্ষিত করুন।",
+      "steps": [
+        {"target": "[data-manual=\"turn-on\"]", "english": "Press Turn on two-factor.", "bangla": "Turn on two-factor চাপুন।"},
+        {"target": "[data-manual=\"qr\"]", "english": "Scan the QR code with your authenticator app.", "bangla": "অথেন্টিকেটর অ্যাপ দিয়ে QR কোডটি স্ক্যান করুন।"},
+        {"target": "#code", "english": "Type the code that the app shows, then press Confirm and turn on.", "bangla": "অ্যাপে দেখানো কোড লিখে Confirm and turn on চাপুন।"},
+        {"target": "[data-manual=\"recovery-codes\"]", "english": "Save the recovery codes somewhere safe. Each one logs you in once without your phone.", "bangla": "রিকভারি কোডগুলো নিরাপদ জায়গায় রাখুন। প্রতিটি কোড দিয়ে ফোন ছাড়া একবার লগইন করা যায়।"},
+        {"target": "#disable-password", "english": "To turn it off, type your password and press Turn off two-factor.", "bangla": "বন্ধ করতে পাসওয়ার্ড লিখে Turn off two-factor চাপুন।"}
+      ],
+      "needs": [
+        {"page": "auth/panel", "english": "The Panel settings choose whether two-factor login is off, optional or required.", "bangla": "টু-ফ্যাক্টর লগইন বন্ধ, ঐচ্ছিক না বাধ্যতামূলক, তা প্যানেল সেটিংস ঠিক করে।"}
+      ],
+      "docs": "two-factor"
+    },
+    "auth/users": {
+      "title": "Users",
+      "english": "Users are the accounts that may log in to the panel. Their roles decide which pages they may open.",
+      "bangla": "ইউজার হলো সেই অ্যাকাউন্টগুলো যারা প্যানেলে লগইন করতে পারে। তাদের রোল ঠিক করে তারা কোন পেজ খুলতে পারবে।",
+      "steps": [
+        {"target": "[data-grid-create]", "english": "Press New to add an account.", "bangla": "নতুন অ্যাকাউন্ট যোগ করতে New চাপুন।"},
+        {"target": "[data-grid-search]", "english": "Type in the search box and press Enter to find rows.", "bangla": "সার্চ বক্সে লিখে Enter চাপুন, মিলে যাওয়া সারিগুলো দেখাবে।"},
+        {"target": "[data-manual=\"row-actions\"]", "english": "Edit a user to change their roles or password. Reset two-factor helps someone who lost their phone. Delete removes the account.", "bangla": "রোল বা পাসওয়ার্ড বদলাতে ইউজার এডিট করুন। কেউ ফোন হারালে Reset two-factor ব্যবহার করুন। Delete অ্যাকাউন্টটি মুছে দেয়।"},
+        {"target": "[data-manual=\"hierarchy\"]", "english": "Administrators: open Hierarchy settings to choose what flows up the user tree. A user can also have the permissions and rows of the users below.", "bangla": "প্রশাসকরা: ইউজার ট্রিতে কী উপরে যাবে তা ঠিক করতে Hierarchy settings খুলুন। একজন ইউজার তার নিচের ইউজারদের পারমিশন ও সারিও পেতে পারেন।"}
+      ],
+      "needs": [
+        {"page": "auth/roles", "english": "A user gets their pages through roles, so create the roles first.", "bangla": "ইউজার রোলের মাধ্যমে পেজ খোলার অনুমতি পান, তাই আগে রোল তৈরি করুন।"},
+        {"page": "auth/permissions", "english": "A role is a set of permissions, so create the permissions first.", "bangla": "রোল হলো পারমিশনের সেট, তাই আগে পারমিশন তৈরি করুন।"}
+      ],
+      "docs": "users"
+    },
+    "auth/users/form": {
+      "title": "Users: form",
+      "english": "Create an account, or change one.",
+      "bangla": "অ্যাকাউন্ট তৈরি করুন, বা কোনো অ্যাকাউন্ট বদলান।",
+      "steps": [
+        {"target": "#username", "english": "Type the username that the person logs in with.", "bangla": "যে ইউজারনেম দিয়ে ব্যক্তি লগইন করবেন সেটি লিখুন।"},
+        {"target": "#name", "english": "Type the person's name.", "bangla": "ব্যক্তির নাম লিখুন।"},
+        {"target": "#password", "english": "Type a password. When you edit, leave it empty to keep the old one.", "bangla": "পাসওয়ার্ড লিখুন। এডিট করার সময় আগেরটি রাখতে ঘর খালি রাখুন।"},
+        {"target": "#roles", "english": "Choose the roles. The user may open what the roles' permissions allow.", "bangla": "রোল বেছে নিন। রোলের পারমিশন যা অনুমতি দেয়, ইউজার তা-ই খুলতে পারবেন।"},
+        {"target": "#permissions", "english": "Choose permissions for this user alone, besides the roles' ones.", "bangla": "রোলের পারমিশনের বাইরে শুধু এই ইউজারের জন্য পারমিশন বেছে নিন।"},
+        {"target": "#parent_id", "english": "Choose the user above this one. Permissions and rows flow up to the parent, never down.", "bangla": "এই ইউজারের উপরের ইউজার বেছে নিন। পারমিশন ও সারি উপরে প্যারেন্টের কাছে যায়, কখনো নিচে নয়।"},
+        {"target": "[data-manual=\"save\"]", "english": "Press Save.", "bangla": "Save চাপুন।"}
+      ],
+      "needs": [
+        {"page": "auth/roles", "english": "A user gets their pages through roles, so create the roles first.", "bangla": "ইউজার রোলের মাধ্যমে পেজ খোলার অনুমতি পান, তাই আগে রোল তৈরি করুন।"},
+        {"page": "auth/permissions", "english": "A role is a set of permissions, so create the permissions first.", "bangla": "রোল হলো পারমিশনের সেট, তাই আগে পারমিশন তৈরি করুন।"}
+      ],
+      "docs": "users"
+    },
+    "auth/roles": {
+      "title": "Roles",
+      "english": "A role is a named set of permissions, such as Editor. Give roles to users.",
+      "bangla": "রোল হলো পারমিশনের একটি নামযুক্ত সেট, যেমন Editor। ইউজারদের রোল দিন।",
+      "steps": [
+        {"target": "[data-grid-create]", "english": "Press New to add a role.", "bangla": "নতুন রোল যোগ করতে New চাপুন।"},
+        {"target": "[data-grid-search]", "english": "Type in the search box and press Enter to find rows.", "bangla": "সার্চ বক্সে লিখে Enter চাপুন, মিলে যাওয়া সারিগুলো দেখাবে।"},
+        {"target": "[data-manual=\"row-actions\"]", "english": "Edit a role to change its permissions. Every user with the role gets the change.", "bangla": "পারমিশন বদলাতে রোল এডিট করুন। এই রোলের সব ইউজার পরিবর্তনটি পাবেন।"}
+      ],
+      "needs": [
+        {"page": "auth/permissions", "english": "A role is a set of permissions, so create the permissions first.", "bangla": "রোল হলো পারমিশনের সেট, তাই আগে পারমিশন তৈরি করুন।"}
+      ],
+      "docs": "roles"
+    },
+    "auth/roles/form": {
+      "title": "Roles: form",
+      "english": "Name the role and choose the permissions it gives.",
+      "bangla": "রোলের নাম দিন এবং এটি যে পারমিশনগুলো দেবে সেগুলো বেছে নিন।",
+      "steps": [
+        {"target": "#slug", "english": "Type a short slug, such as editor.", "bangla": "একটি ছোট স্লাগ লিখুন, যেমন editor।"},
+        {"target": "#name", "english": "Type the name that admins see, such as Editor.", "bangla": "অ্যাডমিনরা যে নাম দেখবেন সেটি লিখুন, যেমন Editor।"},
+        {"target": "#level", "english": "Type the role's level. A higher number ranks higher: nobody changes users and roles above their own level.", "bangla": "রোলের লেভেল লিখুন। বড় সংখ্যা মানে উঁচু পদ: নিজের লেভেলের উপরের ইউজার ও রোল কেউ বদলাতে পারে না।"},
+        {"target": "#permissions", "english": "Choose the permissions that the role gives.", "bangla": "রোলটি যে পারমিশনগুলো দেবে সেগুলো বেছে নিন।"},
+        {"target": "[data-manual=\"save\"]", "english": "Press Save.", "bangla": "Save চাপুন।"}
+      ],
+      "needs": [
+        {"page": "auth/permissions", "english": "A role is a set of permissions, so create the permissions first.", "bangla": "রোল হলো পারমিশনের সেট, তাই আগে পারমিশন তৈরি করুন।"}
+      ],
+      "docs": "roles"
+    },
+    "auth/permissions": {
+      "title": "Permissions",
+      "english": "A permission allows some HTTP methods on some paths of the panel, such as GET on /posts*. Roles and users get permissions.",
+      "bangla": "পারমিশন প্যানেলের কিছু পাথে কিছু HTTP মেথড ব্যবহারের অনুমতি দেয়, যেমন /posts*-এ GET। রোল ও ইউজার পারমিশন পায়।",
+      "steps": [
+        {"target": "[data-grid-create]", "english": "Press New to add a permission.", "bangla": "নতুন পারমিশন যোগ করতে New চাপুন।"},
+        {"target": "[data-grid-search]", "english": "Type in the search box and press Enter to find rows.", "bangla": "সার্চ বক্সে লিখে Enter চাপুন, মিলে যাওয়া সারিগুলো দেখাবে।"},
+        {"target": "[data-manual=\"row-actions\"]", "english": "Use the buttons of a row to view, edit or delete it.", "bangla": "কোনো সারি দেখতে, এডিট করতে বা মুছতে সেই সারির বাটনগুলো ব্যবহার করুন।"}
+      ],
+      "docs": "permissions"
+    },
+    "auth/permissions/form": {
+      "title": "Permissions: form",
+      "english": "Say which pages the permission opens.",
+      "bangla": "পারমিশনটি কোন পেজগুলো খোলার অনুমতি দেয় তা লিখুন।",
+      "steps": [
+        {"target": "#slug", "english": "Type a short slug, such as posts.edit.", "bangla": "একটি ছোট স্লাগ লিখুন, যেমন posts.edit।"},
+        {"target": "#name", "english": "Type the name that admins see, such as Edit posts.", "bangla": "অ্যাডমিনরা যে নাম দেখবেন সেটি লিখুন, যেমন Edit posts।"},
+        {"target": "#http_method", "english": "Type the methods it allows, with commas between them, such as GET,POST. Empty allows every method.", "bangla": "যে মেথডগুলো অনুমতি পাবে কমা দিয়ে লিখুন, যেমন GET,POST। খালি রাখলে সব মেথড অনুমতি পায়।"},
+        {"target": "#http_path", "english": "Type one path per line, without the panel's prefix, such as /posts*. The * stands for any text.", "bangla": "প্রতি লাইনে একটি পাথ লিখুন, প্যানেলের প্রিফিক্স ছাড়া, যেমন /posts*। * যেকোনো লেখার জায়গা নেয়।"},
+        {"target": "[data-manual=\"save\"]", "english": "Press Save.", "bangla": "Save চাপুন।"}
+      ],
+      "docs": "permissions"
+    },
+    "auth/menu": {
+      "title": "Menu",
+      "english": "The menu is the sidebar on the left. Add items, put items inside others, and choose who sees them.",
+      "bangla": "মেনু হলো বাঁয়ের সাইডবার। আইটেম যোগ করুন, এক আইটেমের ভেতরে আরেকটি রাখুন, এবং কে দেখবে তা বেছে নিন।",
+      "steps": [
+        {"target": "[data-manual=\"menu-form\"]", "english": "Fill in the form: the parent, the title, the icon and the URI, such as posts. Then press Save.", "bangla": "ফর্মটি পূরণ করুন: প্যারেন্ট, টাইটেল, আইকন ও URI, যেমন posts। তারপর Save চাপুন।"},
+        {"target": ".dd-switch", "english": "Switch an item off to hide it, and everything inside it, from the menu of every admin. Switch it on to show it again. This is saved at once.", "bangla": "কোনো আইটেমের সুইচ বন্ধ করলে সেটি ও তার ভেতরের সবকিছু সব অ্যাডমিনের মেনু থেকে লুকিয়ে যায়। আবার দেখাতে সুইচ চালু করুন। এটি সাথে সাথে সেভ হয়।"},
+        {"target": "[data-menu-tree]", "english": "Drag the items to change their order, or onto another item to put them inside it.", "bangla": "আইটেম টেনে ক্রম বদলান, বা অন্য আইটেমের উপর টেনে তার ভেতরে রাখুন।"},
+        {"target": "[data-menu-save]", "english": "Press Save order to keep the new order.", "bangla": "নতুন ক্রম রাখতে Save order চাপুন।"},
+        {"target": "[data-menu-expand]", "english": "Press Expand or Collapse to open or close every branch.", "bangla": "সব শাখা খুলতে বা বন্ধ করতে Expand বা Collapse চাপুন।"}
+      ],
+      "needs": [
+        {"page": "auth/roles", "english": "An item can show to some roles only.", "bangla": "কোনো আইটেম শুধু কিছু রোলকে দেখানো যায়।"},
+        {"page": "auth/permissions", "english": "An item can need a permission. Admins without it don't see the item.", "bangla": "আইটেমের জন্য পারমিশন লাগতে পারে। যাদের পারমিশন নেই তারা আইটেমটি দেখবেন না।"}
+      ],
+      "docs": "menu"
+    },
+    "auth/menu/form": {
+      "title": "Menu: form",
+      "english": "Change a menu item.",
+      "bangla": "একটি মেনু আইটেম বদলান।",
+      "steps": [
+        {"target": "#parent_id", "english": "Choose the item that it is inside, or None for the top.", "bangla": "কোন আইটেমের ভেতরে থাকবে বেছে নিন, বা উপরের স্তরের জন্য None।"},
+        {"target": "#title", "english": "Type the title shown in the menu.", "bangla": "মেনুতে যে টাইটেল দেখাবে সেটি লিখুন।"},
+        {"target": "#icon", "english": "Choose an icon.", "bangla": "একটি আইকন বেছে নিন।"},
+        {"target": "#uri", "english": "Type the page's path in the panel, such as posts, or a full URL.", "bangla": "প্যানেলে পেজের পাথ লিখুন, যেমন posts, বা পূর্ণ URL।"},
+        {"target": "#roles", "english": "Choose the roles that see the item. When none is chosen, everyone sees it.", "bangla": "যে রোলগুলো আইটেমটি দেখবে বেছে নিন। কিছু না বাছলে সবাই দেখবে।"},
+        {"target": "#permission", "english": "Choose the permission that an admin needs to see the item, or None.", "bangla": "আইটেমটি দেখতে যে পারমিশন লাগবে বেছে নিন, বা None।"},
+        {"target": "[data-manual=\"save\"]", "english": "Press Save.", "bangla": "Save চাপুন।"}
+      ],
+      "needs": [
+        {"page": "auth/roles", "english": "An item can show to some roles only.", "bangla": "কোনো আইটেম শুধু কিছু রোলকে দেখানো যায়।"}
+      ],
+      "docs": "menu"
+    },
+    "auth/logs": {
+      "title": "Operation log",
+      "english": "The operation log lists what admins did in the panel: who, on which page, when, and from where.",
+      "bangla": "অপারেশন লগে প্যানেলে অ্যাডমিনদের কাজের তালিকা থাকে: কে, কোন পেজে, কখন ও কোথা থেকে।",
+      "steps": [
+        {"target": "[data-grid-search]", "english": "Type in the search box and press Enter to find rows.", "bangla": "সার্চ বক্সে লিখে Enter চাপুন, মিলে যাওয়া সারিগুলো দেখাবে।"},
+        {"target": "[data-manual=\"row-actions\"]", "english": "Open an entry to see what was sent. Passwords and codes are never kept.", "bangla": "কী পাঠানো হয়েছিল দেখতে একটি এন্ট্রি খুলুন। পাসওয়ার্ড ও কোড কখনো রাখা হয় না।"},
+        {"target": "[data-manual=\"pagination\"]", "english": "Move between the pages of the list at its bottom.", "bangla": "তালিকার নিচে এক পেজ থেকে আরেক পেজে যান।"}
+      ],
+      "needs": [
+        {"page": "auth/panel", "english": "The Panel settings choose what the log keeps: everything, only the changes, or nothing.", "bangla": "লগে কী থাকবে—সবকিছু, শুধু পরিবর্তন, না কিছুই না—তা প্যানেল সেটিংস ঠিক করে।"}
+      ],
+      "docs": "operation-log"
+    },
+    "auth/history": {
+      "title": "Change history",
+      "english": "The change history keeps the old and new values of everything admins change in the panel. Only administrators open it.",
+      "bangla": "প্যানেলে অ্যাডমিনরা যা বদলান, তার আগের ও পরের মান চেঞ্জ হিস্ট্রিতে থাকে। শুধু প্রশাসকরা এটি খুলতে পারেন।",
+      "steps": [
+        {"target": "[data-sa-target=\"#grid-filter\"]", "english": "Open Filter to find a change by the admin, the kind of change, the model, the record ID or the time.", "bangla": "কে বদলেছেন, কী ধরনের পরিবর্তন, কোন মডেল, রেকর্ড আইডি বা সময় দিয়ে খুঁজতে Filter খুলুন।"},
+        {"target": "[data-manual=\"row-actions\"]", "english": "Press View to see the values before and after the change, and to roll it back.", "bangla": "পরিবর্তনের আগের ও পরের মান দেখতে এবং পরিবর্তনটি ফিরিয়ে নিতে View চাপুন।"},
+        {"target": "[data-manual=\"pagination\"]", "english": "Move between the pages of the list at its bottom.", "bangla": "তালিকার নিচে এক পেজ থেকে আরেক পেজে যান।"}
+      ],
+      "needs": [],
+      "docs": "change-history"
+    },
+    "auth/history/show": {
+      "title": "Change history: detail",
+      "english": "This page shows one change, field by field. You can put the old values back.",
+      "bangla": "এই পেজে একটি পরিবর্তন ঘর ধরে ধরে দেখা যায়। আপনি আগের মান ফিরিয়ে আনতে পারেন।",
+      "steps": [
+        {"target": "[data-manual=\"values\"]", "english": "Compare the values before and after. A secret, such as a password, is never kept.", "bangla": "আগের ও পরের মান মিলিয়ে দেখুন। পাসওয়ার্ডের মতো গোপন তথ্য কখনো রাখা হয় না।"},
+        {"target": "[data-manual=\"rollback\"]", "english": "Press Roll back this change to put these old values back. When something changed again later, the page asks first.", "bangla": "এই আগের মানগুলো ফিরিয়ে আনতে Roll back this change চাপুন। পরে আবার কিছু বদলে থাকলে পেজটি আগে জিজ্ঞেস করবে।"},
+        {"target": "[data-manual=\"rollback-all\"]", "english": "Press Roll back the whole request to undo everything that was saved together.", "bangla": "একসাথে সেভ হওয়া সবকিছু ফিরিয়ে নিতে Roll back the whole request চাপুন।"}
+      ],
+      "needs": [],
+      "docs": "change-history"
+    },
+    "auth/templates": {
+      "title": "Templates",
+      "english": "A template is the look of the whole panel. Every admin sees the template you activate.",
+      "bangla": "টেমপ্লেট হলো পুরো প্যানেলের চেহারা। আপনি যে টেমপ্লেট চালু করবেন, সব অ্যাডমিন সেটিই দেখবেন।",
+      "steps": [
+        {"target": "[data-manual=\"templates\"]", "english": "Look at the preview of each template.", "bangla": "প্রতিটি টেমপ্লেটের প্রিভিউ দেখুন।"},
+        {"target": "[data-manual=\"activate\"]", "english": "Press Activate on the template you want.", "bangla": "যে টেমপ্লেট চান তার Activate চাপুন।"},
+        {"target": "[data-manual=\"reset\"]", "english": "Press Use the default to go back to the application's template.", "bangla": "অ্যাপ্লিকেশনের ডিফল্ট টেমপ্লেটে ফিরতে Use the default চাপুন।"}
+      ],
+      "docs": "templates"
+    },
+    "auth/panel": {
+      "title": "Panel settings",
+      "english": "Settings for the whole panel and every admin.",
+      "bangla": "পুরো প্যানেল ও সব অ্যাডমিনের জন্য সেটিংস।",
+      "steps": [
+        {"target": "#title", "english": "Change the panel's name.", "bangla": "প্যানেলের নাম বদলান।"},
+        {"target": "#two_factor", "english": "Choose whether admins need two-factor login.", "bangla": "অ্যাডমিনদের টু-ফ্যাক্টর লগইন লাগবে কিনা বেছে নিন।"},
+        {"target": "#operation_log", "english": "Choose what the operation log keeps.", "bangla": "অপারেশন লগ কী রাখবে বেছে নিন।"},
+        {"target": "#manual", "english": "Show or hide these user manuals.", "bangla": "এই ইউজার ম্যানুয়ালগুলো দেখান বা লুকান।"},
+        {"target": "#manual_language", "english": "Choose the language of the manuals: English, Bangla, or both.", "bangla": "ম্যানুয়ালের ভাষা বেছে নিন: ইংরেজি, বাংলা, বা দুটোই।"},
+        {"target": "#manual_super_admin", "english": "Show or hide the manuals of the panel's own pages.", "bangla": "প্যানেলের নিজস্ব পেজগুলোর ম্যানুয়াল দেখান বা লুকান।"},
+        {"target": "#manual_project", "english": "Show or hide the manuals of the application's pages.", "bangla": "অ্যাপ্লিকেশনের পেজগুলোর ম্যানুয়াল দেখান বা লুকান।"},
+        {"target": "#manual_hidden", "english": "Tick the pages that show no manual.", "bangla": "যে পেজগুলোতে ম্যানুয়াল দেখাবে না সেগুলো টিক দিন।"},
+        {"target": "[data-manual=\"save\"]", "english": "Press Save.", "bangla": "Save চাপুন।"}
+      ],
+      "docs": "panel-settings"
+    }
+  },
+  "tools": {
+    "helpers/scaffold": {
+      "title": "Scaffold",
+      "english": "The scaffold writes the code of a panel page, and of a new table with it. Use it on a developer's computer only: it writes files in the application.",
+      "bangla": "স্ক্যাফোল্ড প্যানেলের একটি পেজের কোড লিখে দেয়, চাইলে নতুন টেবিলেরও। শুধু ডেভেলপারের কম্পিউটারে ব্যবহার করুন: এটি অ্যাপ্লিকেশনে ফাইল লেখে।",
+      "steps": [
+        {"target": "[data-manual=\"existing\"]", "english": "For a table that exists, choose it on the left.", "bangla": "টেবিল আগে থেকেই থাকলে বাঁ দিক থেকে সেটি বেছে নিন।"},
+        {"target": "[data-manual=\"new\"]", "english": "For a new one, type its name, and a field on each line: a name and a type.", "bangla": "নতুন হলে এর নাম লিখুন, আর প্রতি লাইনে একটি ফিল্ড: নাম ও টাইপ।"},
+        {"target": "[data-manual=\"preview\"]", "english": "Press Preview to read the code first. It writes nothing.", "bangla": "আগে কোড পড়ে দেখতে Preview চাপুন। এতে কিছুই লেখা হয় না।"},
+        {"target": "[data-manual=\"write\"]", "english": "Press Write files. Then follow the next steps that the page shows.", "bangla": "Write files চাপুন। তারপর পেজে দেখানো পরের ধাপগুলো অনুসরণ করুন।"}
+      ],
+      "docs": "helpers-scaffold"
+    },
+    "helpers/database": {
+      "title": "Database terminal",
+      "english": "Run SQL on a database and see the rows. A change can't be undone, and the change history doesn't keep it, so read with select first.",
+      "bangla": "ডাটাবেসে SQL চালান এবং সারিগুলো দেখুন। পরিবর্তন ফেরানো যায় না, পরিবর্তনের ইতিহাসেও থাকে না, তাই আগে select দিয়ে পড়ুন।",
+      "steps": [
+        {"target": "#connection", "english": "Choose the connection.", "bangla": "কানেকশন বেছে নিন।"},
+        {"target": "#sql", "english": "Type the SQL, such as select * from admin_users.", "bangla": "SQL লিখুন, যেমন select * from admin_users।"},
+        {"target": "[data-manual=\"run\"]", "english": "Press Run.", "bangla": "Run চাপুন।"},
+        {"target": "[data-sql-result]", "english": "Read the rows, or the number of rows changed.", "bangla": "সারিগুলো, বা কতগুলো সারি বদলেছে তা দেখুন।"}
+      ],
+      "docs": "helpers-database"
+    },
+    "helpers/commands": {
+      "title": "Commands",
+      "english": "Run a command of the application, and read what it prints.",
+      "bangla": "অ্যাপ্লিকেশনের একটি কমান্ড চালান এবং এর আউটপুট পড়ুন।",
+      "steps": [
+        {"target": "[data-manual=\"commands\"]", "english": "Press a command in the list to put it in the box.", "bangla": "তালিকার কোনো কমান্ড চাপলে সেটি বক্সে বসে যায়।"},
+        {"target": "#command", "english": "Type or change the command and its options.", "bangla": "কমান্ড ও এর অপশন লিখুন বা বদলান।"},
+        {"target": "[data-manual=\"run\"]", "english": "Press Run.", "bangla": "Run চাপুন।"},
+        {"target": "[data-command-output]", "english": "Read what the command printed.", "bangla": "কমান্ড যা প্রিন্ট করেছে তা পড়ুন।"}
+      ],
+      "docs": "helpers-commands"
+    },
+    "helpers/routes": {
+      "title": "Routes",
+      "english": "Every route of the application: its methods, path, name and handler.",
+      "bangla": "অ্যাপ্লিকেশনের সব রাউট: মেথড, পাথ, নাম ও হ্যান্ডলার।",
+      "steps": [
+        {"target": "[data-manual=\"filter\"]", "english": "Filter by method, path, name or handler.", "bangla": "মেথড, পাথ, নাম বা হ্যান্ডলার দিয়ে ছাঁকুন।"},
+        {"target": "[data-manual=\"routes\"]", "english": "Press Path to sort the routes.", "bangla": "রাউট সাজাতে Path চাপুন।"}
+      ],
+      "docs": "helpers-routes"
+    },
+    "logs": {
+      "title": "Log viewer",
+      "english": "Read the application's log files, see a summary of their problems with the ways to solve them, and find entries.",
+      "bangla": "অ্যাপ্লিকেশনের লগ ফাইল পড়ুন, সমস্যাগুলোর সারাংশ ও সমাধানের উপায় দেখুন, এবং এন্ট্রি খুঁজুন।",
+      "steps": [
+        {"target": "[data-manual=\"files\"]", "english": "Choose a log file on the left. The newest one opens first.", "bangla": "বাঁ দিক থেকে একটি লগ ফাইল বেছে নিন। সবচেয়ে নতুনটি প্রথমে খোলে।"},
+        {"target": "[data-manual=\"summary\"]", "english": "Read the summary: the problems found, how often, and how to solve them.", "bangla": "সারাংশ পড়ুন: কী সমস্যা পাওয়া গেছে, কতবার, এবং কীভাবে সমাধান করবেন।"},
+        {"target": "[data-manual=\"search\"]", "english": "Choose a level or type words to find entries.", "bangla": "এন্ট্রি খুঁজতে লেভেল বেছে নিন বা শব্দ লিখুন।"},
+        {"target": "[data-manual=\"download\"]", "english": "Press Download to save the file, for example to send it to a developer.", "bangla": "ফাইলটি সেভ করতে Download চাপুন, যেমন ডেভেলপারকে পাঠানোর জন্য।"},
+        {"target": "[data-manual=\"delete\"]", "english": "Delete an old file, or empty the current one.", "bangla": "পুরনো ফাইল মুছুন, বা বর্তমান ফাইল খালি করুন।"}
+      ],
+      "docs": "log-viewer"
+    },
+    "scheduling": {
+      "title": "Scheduling",
+      "english": "The tasks that the application runs on a schedule, with their last and next runs.",
+      "bangla": "অ্যাপ্লিকেশন নির্ধারিত সময়ে যে কাজগুলো চালায়, তাদের শেষ ও পরের রান সহ।",
+      "steps": [
+        {"target": "[data-manual=\"tasks\"]", "english": "Read when each task runs, in words and as a cron expression.", "bangla": "প্রতিটি কাজ কখন চলে, কথায় ও cron এক্সপ্রেশনে দেখুন।"},
+        {"target": "[data-manual=\"run\"]", "english": "Press Run to run a task now, when the page has this button. Open Output in its row to see what it printed.", "bangla": "পেজে Run বাটন থাকলে এখনই কোনো কাজ চালাতে সেটি চাপুন। কী প্রিন্ট করেছে দেখতে সেই সারির Output খুলুন।"}
+      ],
+      "docs": "scheduling"
+    }
+  }
+}

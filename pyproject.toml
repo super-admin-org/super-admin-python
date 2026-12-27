@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "super-admin-python"
+dynamic = ["version"]
+description = "Admin panel for Django, FastAPI, Flask and every other WSGI or ASGI framework: lists, forms, users, roles, permissions and menu."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.10"
+dependencies = ["jinja2>=3.1"]
+keywords = ["admin", "admin-panel", "django", "fastapi", "flask", "rbac", "crud"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Django",
+    "Framework :: FastAPI",
+    "Framework :: Flask",
+    "Programming Language :: Python :: 3",
+]
+
+[project.optional-dependencies]
+django = ["django>=4.2"]
+sqlalchemy = ["sqlalchemy>=2.0"]
+
+[project.scripts]
+super-admin = "super_admin.cli:main"
+
+[project.urls]
+Homepage = "https://super-admin.org"
+Documentation = "https://super-admin.org/python/"
+Changelog = "https://super-admin.org/python/changelog/"
+Repository = "https://github.com/super-admin-org/super-admin-python"
+
+[tool.hatch.version]
+path = "src/super_admin/version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/super_admin"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 140
+src = ["src", "tests"]
+extend-exclude = ["**/migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["UP017", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
