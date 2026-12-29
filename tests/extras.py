@@ -4,8 +4,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-from super_admin import Helpers, LogViewer, Scheduling
+from super_admin import Config, Helpers, LogViewer, Scheduling
 
+CONFIG = Config()
 LOGS = Path(tempfile.mkdtemp())
 CODE = Path(tempfile.mkdtemp())
 sys.path.insert(0, str(CODE))
@@ -37,4 +38,4 @@ def add(admin, models, routes=None):
     def fail(run):
         raise RuntimeError("No noon today")
 
-    admin.extend(helpers, logs, scheduling)
+    admin.extend(helpers, logs, scheduling, CONFIG)

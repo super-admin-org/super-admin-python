@@ -58,7 +58,8 @@ def tracked(admin: Admin) -> dict[str, Tracked]:
     found: dict[str, Tracked] = {}
     for name, title in _SYSTEM.items():
         source = admin.backend.system(name)
-        found[source.table] = Tracked(source, title, {"password"} if name == "users" else set(), page=f"auth/{name}")
+        own = system.users_page(admin.backend, None, True) if name == "users" and admin.storage else None  # For the avatars.
+        found[source.table] = Tracked(source, title, {"password"} if name == "users" else set(), own, f"auth/{name}")
     for resource in admin.resources.values():
         if not resource.history:
             continue

@@ -65,6 +65,9 @@ class Helpers:
     """``admin.extend(Helpers())``. Whoever has the permission ``ext.helpers`` runs any SQL and any command, and so can do everything:
     give it only to developers, and think twice before you install the helpers in production."""
 
+    title = "Helpers"
+    description = "A database terminal, the commands, the routes, and a scaffold. For developers."
+
     def __init__(
         self, *, databases: dict[str, Any] | None = None, routes: Callable[[], Any] | None = None, scaffold: str = "", models: str = "",
         timeout: float = 60, python: str = "",

@@ -1,0 +1,47 @@
+{# A panel below the detail page: `one` is a table of related rows, one related row, or content of the application. #}
+{% if one.kind == "content" %}<div class="mt-6">{{ one.content }}</div>
+{% elif one.kind == "one" %}
+<div class="glass-card show-panel mt-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-gray-200/30">
+        <h2 class="text-sm font-semibold text-gray-700">{{ one.title }}</h2>
+        {% if one.url %}<a href="{{ one.url }}" class="glass-btn glass-btn-secondary text-sm"><i class="icon-eye"></i> View</a>{% endif %}
+    </div>
+    {% if one.found %}
+    <div class="overflow-x-auto"><table class="glass-table"><tbody>
+        {% for field in one.fields %}<tr><td class="font-semibold">{{ field.label }}</td><td class="whitespace-pre-line">{{ field.value }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<p class="px-5 py-4 text-sm text-gray-400">None.</p>{% endif %}
+</div>
+{% else %}
+<div class="glass-card mt-6" id="related-{{ one.name }}">
+    <div class="px-5 py-3 border-b border-gray-200/30">
+        <h2 class="text-sm font-semibold text-gray-700">{{ one.title }} <span class="text-gray-400 font-normal">({{ one.total }})</span></h2>
+    </div>
+    {% if one.error %}<div class="glass-alert-danger mx-5 mt-4 mb-4" role="alert">{{ one.error }}</div>{% endif %}
+    <div class="relative overflow-x-auto">
+        <table class="glass-table">
+            <thead><tr>
+                {% for header in one.headers %}
+                <th class="whitespace-nowrap"{% if header.sorted %} aria-sort="{{ header.sorted }}ending"{% endif %}>{% if header.url %}<a href="{{ header.url }}" class="inline-flex items-center gap-1 no-underline text-gray-500 hover:text-primary-600">{{ header.label }} <i class="{% if header.sorted == "asc" %}icon-sort-up text-primary-500{% elif header.sorted == "desc" %}icon-sort-down text-primary-500{% else %}icon-sort text-gray-300{% endif %}" aria-hidden="true"></i></a>{% else %}{{ header.label }}{% endif %}{% if header.help %} <span class="cursor-help text-gray-400" tabindex="0" data-sa-tooltip="{{ header.help }}" aria-label="{{ header.help }}"><i class="icon-question-circle" aria-hidden="true"></i></span>{% endif %}</th>
+                {% endfor %}
+                {% if one.linked %}<th class="text-right">Actions</th>{% endif %}
+            </tr></thead>
+            <tbody>
+                {% for row in one.rows %}
+                <tr>
+                    {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
+                    {% if one.linked %}<td class="text-right whitespace-nowrap">{% if row.show %}<a href="{{ row.show }}" class="glass-btn glass-btn-secondary glass-btn-xs" title="View"><i class="icon-eye"></i><span class="sr-only">View</span></a>{% endif %}</td>{% endif %}
+                </tr>
+                {% else %}
+                <tr><td colspan="{{ one.span }}" class="text-center text-gray-400 py-8">No rows yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if one.links|length %}
+    <nav class="glass-pagination flex justify-end px-5 py-3 border-t border-gray-200/30" aria-label="Pages of {{ one.title }}">
+        {% for link in one.links %}{% if link.url %}<a href="{{ link.url }}" class="glass-page-item{% if link.active %} active{% endif %}"{% if link.active %} aria-current="page"{% endif %}>{{ link.label }}</a>{% else %}<span class="glass-page-item disabled">{{ link.label }}</span>{% endif %}{% endfor %}
+    </nav>
+    {% endif %}
+</div>
+{% endif %}

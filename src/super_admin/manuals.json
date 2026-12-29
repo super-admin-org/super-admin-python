@@ -301,6 +301,17 @@
         {"target": "[data-manual=\"save\"]", "english": "Press Save.", "bangla": "Save চাপুন।"}
       ],
       "docs": "panel-settings"
+    },
+    "auth/extensions": {
+      "title": "Extensions",
+      "english": "Extensions add pages to the panel. A developer installs them in the application; here you add their menu items and permissions.",
+      "bangla": "এক্সটেনশন প্যানেলে নতুন পেজ যোগ করে। ডেভেলপার এগুলো অ্যাপ্লিকেশনে ইনস্টল করেন; এখানে আপনি এদের মেনু আইটেম ও পারমিশন যোগ করেন।",
+      "steps": [
+        {"target": "[data-manual=\"import\"]", "english": "Press Import to add the extension's menu items and permissions.", "bangla": "এক্সটেনশনের মেনু আইটেম ও পারমিশন যোগ করতে Import চাপুন।"},
+        {"target": "", "english": "Give the extension's permission to the roles that use it, on the page Roles.", "bangla": "Roles পেজে যে রোলগুলো এক্সটেনশনটি ব্যবহার করবে তাদের এর পারমিশন দিন।"},
+        {"target": "[data-manual=\"open\"]", "english": "Press Open to use the extension.", "bangla": "এক্সটেনশনটি ব্যবহার করতে Open চাপুন।"}
+      ],
+      "docs": "extensions"
     }
   },
   "tools": {
@@ -372,6 +383,30 @@
         {"target": "[data-manual=\"run\"]", "english": "Press Run to run a task now, when the page has this button. Open Output in its row to see what it printed.", "bangla": "পেজে Run বাটন থাকলে এখনই কোনো কাজ চালাতে সেটি চাপুন। কী প্রিন্ট করেছে দেখতে সেই সারির Output খুলুন।"}
       ],
       "docs": "scheduling"
+    },
+    "config": {
+      "title": "Config",
+      "english": "Settings of the application, kept in the database. The application's code reads each one by its name.",
+      "bangla": "অ্যাপ্লিকেশনের সেটিংস, যা ডাটাবেসে রাখা হয়। অ্যাপ্লিকেশনের কোড প্রতিটি সেটিং তার নাম দিয়ে পড়ে।",
+      "steps": [
+        {"target": "[data-grid-create]", "english": "Press New to add a setting.", "bangla": "নতুন সেটিং যোগ করতে New চাপুন।"},
+        {"target": "[data-cell-copy]", "english": "Press the button beside a name to copy the code that reads the setting.", "bangla": "সেটিংটি পড়ার কোড কপি করতে নামের পাশের বাটনটি চাপুন।"},
+        {"target": "[data-sa-target=\"#grid-filter\"]", "english": "Open Filter to find a setting by its name or value.", "bangla": "নাম বা মান দিয়ে সেটিং খুঁজতে Filter খুলুন।"},
+        {"target": "[data-manual=\"row-actions\"]", "english": "Use the buttons of a row to view, edit or delete the setting.", "bangla": "কোনো সেটিং দেখতে, এডিট করতে বা মুছতে সেই সারির বাটনগুলো ব্যবহার করুন।"}
+      ],
+      "docs": "config"
+    },
+    "config/form": {
+      "title": "Config: form",
+      "english": "Add a setting, or change one.",
+      "bangla": "নতুন সেটিং যোগ করুন, বা কোনোটি বদলান।",
+      "steps": [
+        {"target": "[name=\"name\"]", "english": "Type the name that the code reads, with dots for groups, such as site.title.", "bangla": "কোড যে নাম পড়ে সেটি লিখুন, দল বোঝাতে ডট দিন, যেমন site.title।"},
+        {"target": "[name=\"value\"]", "english": "Type the value.", "bangla": "মান লিখুন।"},
+        {"target": "[name=\"description\"]", "english": "Write what the setting is for, so that others understand it.", "bangla": "সেটিংটি কী কাজে লাগে লিখুন, যাতে অন্যরা বুঝতে পারেন।"},
+        {"target": "[data-manual=\"save\"]", "english": "Press Save. The value works at once.", "bangla": "Save চাপুন। মানটি সাথে সাথে কাজ করবে।"}
+      ],
+      "docs": "config"
     }
   }
 }

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import secrets
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from markupsafe import Markup
 
+from . import cells
 from .account import OFF, protected
 from .forms import Html, Input
 from .hierarchy import SWITCHES, Hierarchy, UserTree, keep_links, move_up
@@ -39,6 +41,7 @@ MENU = [
     ("Change history", "icon-undo", "auth/history"),
     ("Templates", "icon-paint-brush", "auth/templates"),
     ("Panel settings", "icon-cog", "auth/panel"),
+    ("Extensions", "icon-cubes", "auth/extensions"),
 ]
 
 
@@ -84,8 +87,12 @@ def _offers(resource: Resource, h: Hierarchy | None, own: bool = True) -> Callab
     return check
 
 
-def users_page(backend: Backend, h: Hierarchy | None = None) -> Resource:
-    """``h`` is what the signed-in admin may do."""
+def _avatar() -> Input:
+    return Input("avatar", kind="image", folder="avatars", required=False, max_size=2 * 1024 * 1024)
+
+
+def users_page(backend: Backend, h: Hierarchy | None = None, pictures: bool = False) -> Resource:
+    """``h`` is what the signed-in admin may do. ``pictures`` is whether the panel can store avatars."""
     users, roles = backend.system("users"), backend.system("roles")
     ids = h.manageable() if h else None
 
@@ -126,21 +133,25 @@ def users_page(backend: Backend, h: Hierarchy | None = None) -> Resource:
         )
 
     switches = [one for one in SWITCHES if one.column] if h and h.enabled and h.actor.is_administrator else []
+    avatar = [Column("avatar", show=cells.image())] if pictures else []
     page = Resource(
         users if ids is None else Limited(users, "id", ids), slug="auth/users", title="Users",
         list=[
-            "id", "username", "name", Column("parent_id", "Parent", display=lambda row: h.tree.names.get(row["parent_id"]) if h else None),
+            "id", *avatar, "username", "name",
+            Column("parent_id", "Parent", display=lambda row: h.tree.names.get(row["parent_id"]) if h else None),
             "roles", Column("two_factor_confirmed_at", "Two-factor", display=_two_factor), "created_at",
         ],
         form=[
-            "username", "name", Input("password", kind="password", help="Leave it empty to keep the password."), "roles", "permissions",
+            "username", "name", *([_avatar()] if pictures else []),
+            Input("password", kind="password", help="Leave it empty to keep the password."), "roles", "permissions",
             Input("parent_id", "Parent", kind="select", required=False, help=(
                 "The user above this one. Permissions and rows flow up to the parent, never down."
             )),
             *(Input(one.column, one.label, kind="select", required=False, help=one.help) for one in switches), Html(inherited),
         ],
         show=[
-            "id", "username", "name", Column("parent_id", "Parent", display=lambda row: h.tree.names.get(row["parent_id"]) if h else None),
+            "id", *avatar, "username", "name",
+            Column("parent_id", "Parent", display=lambda row: h.tree.names.get(row["parent_id"]) if h else None),
             "roles", "permissions", Column("inherited", "Inherited permissions", display=lambda row: inherited(row)),
             "created_at", "updated_at",
         ],
@@ -160,7 +171,7 @@ def users_page(backend: Backend, h: Hierarchy | None = None) -> Resource:
     return page
 
 
-def roles_page(backend: Backend, h: Hierarchy | None = None) -> Resource:
+def roles_page(backend: Backend, h: Hierarchy | None = None, pictures: bool = False) -> Resource:
     refused = "You may only create and change roles below your own level."
 
     def save_role(values: Row, row: Row | None) -> None:
@@ -196,7 +207,7 @@ def roles_page(backend: Backend, h: Hierarchy | None = None) -> Resource:
     return page
 
 
-def permissions_page(backend: Backend, h: Hierarchy | None = None) -> Resource:
+def permissions_page(backend: Backend, h: Hierarchy | None = None, pictures: bool = False) -> Resource:
     def save_permission(values: Row, row: Row | None) -> None:
         methods = [m.strip().upper() for m in (values.get("http_method") or "").split(",") if m.strip()]
         if any(m not in (*METHODS, "PATCH", "OPTIONS", "HEAD") for m in methods):
@@ -232,7 +243,7 @@ PLACED = {"auth/users": users_page, "auth/roles": roles_page, "auth/permissions"
 """The pages that depend on the place of the signed-in admin in the user hierarchy."""
 
 
-def resources(backend: Backend) -> dict[str, Resource]:
+def resources(backend: Backend, pictures: bool = False) -> dict[str, Resource]:
     menu = backend.system("menu")
 
     def save_menu(values: Row, row: Row | None) -> None:
@@ -247,7 +258,7 @@ def resources(backend: Backend) -> dict[str, Resource]:
         return [*(found if not own else {**{own: own}, **found}).items()]
 
     pages = {
-        **{slug: page(backend) for slug, page in PLACED.items()},
+        **{slug: page(backend, None, pictures) for slug, page in PLACED.items()},
         "auth/menu": Resource(
             menu, slug="auth/menu", title="Menu", order="order",
             tree=Tree(title="title", branch=_branch, switch="is_visible", form=True),
@@ -284,10 +295,13 @@ def _branch(row: Row) -> Markup:
     return Markup('<i class="{}" aria-hidden="true"></i> <strong>{}</strong>{}').format(row["icon"], row["title"], uri)
 
 
-def setting(backend: Backend) -> Resource:
+def setting(backend: Backend, saving: Callable[[Row, Row | None], Row], pictures: bool = False) -> Resource:
     return Resource(
-        backend.system("users"), slug="auth/setting", list=["id"],
-        form=["name", Input("password", "New password", kind="password", help="Leave it empty to keep the password.")],
+        backend.system("users"), slug="auth/setting", list=["id"], saving=saving,
+        form=[
+            "name", *([_avatar()] if pictures else []),
+            Input("password", "New password", kind="password", help="Leave it empty to keep the password."),
+        ],
     )
 
 
@@ -314,56 +328,92 @@ def install(admin: Admin, username: str = "admin", password: str = "") -> list[s
     return done
 
 
-def update_menu(admin: Admin) -> list[str]:
-    """Adds a menu item for each resource and page that has none, the panel's own pages included."""
-    menu, done = admin.backend.system("menu"), []
-    rows, _ = menu.list(Query(sort="order", per_page=10_000))
-    known, last = {(row["uri"] or "").strip("/") for row in rows}, max((row["order"] for row in rows), default=0)
+@dataclass(frozen=True)
+class Item:
+    """What the menu has for a page."""
 
-    def add(title: str, icon: str, uri: str, parent: int = 0, permission: str | None = None) -> Any:
-        nonlocal last
-        last += 1
-        return menu.create({
-            "parent_id": parent, "order": last, "title": title[:50], "icon": icon, "uri": uri, "permission": permission, "is_visible": True,
-        })
+    slug: str
+    title: str
+    icon: str
+    permission: tuple[str, str, str] | None = None
+    group: tuple[str, str] | None = None
 
-    if not rows:
-        add("Dashboard", "icon-chart-bar", "/")
-        parent = add("Admin", "icon-server", "")
-        for title, icon, uri in MENU:
-            add(title, icon, uri, parent)
-        done.append("Created the menu.")
-    else:
-        parent = next((row["parent_id"] for row in rows if row["uri"] == "auth/users"), 0)
-        for title, icon, uri in MENU:
-            if uri not in known:
-                add(title, icon, uri, parent)
-                done.append(f"Added {title} to the menu.")
-    for page in (*admin.resources.values(), *admin.pages.values()):
-        if page.slug not in known:
-            add(page.title, page.icon, page.slug)
-            done.append(f"Added {page.title} to the menu.")
-    groups = {row["title"]: row["id"] for row in rows if not row["parent_id"] and not row["uri"]}
-    for tool in admin.tools.values():
-        _add_permission(admin, *tool.permission, done)
-        if tool.slug not in known:
-            parent = 0
-            if tool.group:
-                title, icon = tool.group
-                if title not in groups:
-                    groups[title] = add(title, icon, "")
-                parent = groups[title]
-            add(tool.title, tool.icon, tool.slug, parent, tool.permission[1])
-            done.append(f"Added {tool.title} to the menu.")
+
+def items_of(admin: Admin, slugs: Iterable[str] | None = None) -> list[Item]:
+    """The menu items of the resources, pages and tools, or of those with these slugs."""
+    found = [Item(one.slug, one.title, one.icon, admin.guards.get(one.slug)) for one in (*admin.resources.values(), *admin.pages.values())]
+    found += [Item(one.slug, one.title, one.icon, one.permission, one.group) for one in admin.tools.values()]
+    return found if slugs is None else [one for one in found if one.slug in slugs]
+
+
+def missing_items(admin: Admin, items: Iterable[Item]) -> tuple[list[Item], set[str]]:
+    """Those that the menu doesn't have, and the slugs of the permissions that don't exist."""
+    permissions = {row["slug"] for row in _all(admin.backend.system("permissions"))}
+    known = {(row["uri"] or "").strip("/") for row in _all(admin.backend.system("menu"))}
+    items = [*items]
+    return [one for one in items if one.slug not in known], {one.permission[1] for one in items if one.permission} - permissions
+
+
+def add_items(admin: Admin, items: Iterable[Item]) -> list[str]:
+    """Adds the menu items and permissions that are missing. Returns what it did."""
+    menu, done = _Menu(admin), []
+    for one in items:
+        if one.permission:
+            add_permission(admin, *one.permission, done)
+        if one.slug not in menu.known:
+            parent = menu.group(*one.group) if one.group else 0
+            menu.add(one.title, one.icon, one.slug, parent, one.permission[1] if one.permission else None)
+            done.append(f"Added {one.title} to the menu.")
     return done
 
 
-def _add_permission(admin: Admin, name: str, slug: str, paths: str, done: list[str]) -> None:
+class _Menu:
+    """The menu while items are added at its end."""
+
+    def __init__(self, admin: Admin) -> None:
+        self.source = admin.backend.system("menu")
+        self.rows = self.source.list(Query(sort="order", per_page=10_000, counted=False))[0]
+        self.known = {(row["uri"] or "").strip("/") for row in self.rows}
+        self.last = max((row["order"] for row in self.rows), default=0)
+        self.groups = {row["title"]: row["id"] for row in self.rows if not row["parent_id"] and not row["uri"]}
+
+    def add(self, title: str, icon: str, uri: str, parent: int = 0, permission: str | None = None) -> Any:
+        self.last += 1
+        return self.source.create({
+            "parent_id": parent, "order": self.last, "title": title[:50], "icon": icon, "uri": uri, "permission": permission,
+            "is_visible": True,
+        })
+
+    def group(self, title: str, icon: str) -> Any:
+        if title not in self.groups:
+            self.groups[title] = self.add(title, icon, "")
+        return self.groups[title]
+
+
+def update_menu(admin: Admin) -> list[str]:
+    """Adds a menu item for each resource and page that has none, the panel's own pages included."""
+    menu, done = _Menu(admin), []
+    if not menu.rows:
+        menu.add("Dashboard", "icon-chart-bar", "/")
+        parent = menu.add("Admin", "icon-server", "")
+        for title, icon, uri in MENU:
+            menu.add(title, icon, uri, parent)
+        done.append("Created the menu.")
+    else:
+        parent = next((row["parent_id"] for row in menu.rows if row["uri"] == "auth/users"), 0)
+        for title, icon, uri in MENU:
+            if uri not in menu.known:
+                menu.add(title, icon, uri, parent)
+                done.append(f"Added {title} to the menu.")
+    return done + add_items(admin, items_of(admin))
+
+
+def add_permission(admin: Admin, name: str, slug: str, paths: str, done: list[str], method: str = "") -> None:
     permissions = admin.backend.system("permissions")
     if not permissions.find("slug", slug):
         if permissions.find("name", name):
             name = slug
-        permissions.create({"name": name, "slug": slug, "http_method": "", "http_path": paths})
+        permissions.create({"name": name, "slug": slug, "http_method": method, "http_path": paths})
         done.append(f"Added the permission {name}.")
 
 

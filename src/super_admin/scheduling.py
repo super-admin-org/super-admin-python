@@ -69,6 +69,9 @@ class Scheduling:
     ``scheduling.start()``. Each run is claimed in the database first, so several processes and servers don't run it twice.
     A run that was due while nothing ran is not made up for."""
 
+    title = "Scheduling"
+    description = "Scheduled tasks with their last and next runs."
+
     def __init__(self, *, timezone: str = "UTC", allow_run: bool = False) -> None:
         """``timezone`` is that of the schedules and the page. ``allow_run`` adds a button that runs a task now: anyone with the
         permission ``ext.scheduling`` can then run the tasks."""

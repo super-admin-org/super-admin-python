@@ -2,7 +2,7 @@
 
 An admin panel for Django, FastAPI, Flask and every other WSGI or ASGI framework: lists, forms and detail pages for your models, with its own login, users, roles, permissions, menu, operation log and change history.
 
-It is the Python edition of [Super Admin](https://super-admin.org/). Version 0.1 is the first release, and its API may change until 1.0. It needs Python 3.10 or newer.
+It is the Python edition of [Super Admin](https://super-admin.org/). Its API may change until 1.0. It needs Python 3.10 or newer.
 
 **[Documentation](https://super-admin.org/python/)** · [বাংলা ডকুমেন্টেশন](https://super-admin.org/bn/python/) · [User manual](https://super-admin.org/python/manual/) · [Changelog](CHANGELOG.md)
 
@@ -70,7 +70,22 @@ super-admin install app:admin
 
 ## Install
 
-`install` creates the panel's tables (`admin_*`), the menu and the user `admin`, and prints its password. Set `SUPER_ADMIN_PASSWORD` to choose the password. Run it again after you add a resource, to put it in the menu. The other commands are `menu`, `create-user`, `reset-password`, `reset-two-factor`, `hierarchy`, `history`, [`schedule`](#scheduling) and [`make`](#generator).
+`install` creates the panel's tables (`admin_*`), the menu and the user `admin`, and prints its password. Set `SUPER_ADMIN_PASSWORD` to choose the password. Run it again after you add a resource, to put it in the menu. The other commands are:
+
+| Command | Does |
+|---|---|
+| `menu` | Adds a menu item for each page that has none |
+| `create-user`, `reset-password`, `reset-two-factor` | Care for one account |
+| `permissions [--resources products,orders]` | Adds permissions to list, view, create, edit and delete, such as `products.edit`, for each resource, and one for each page |
+| `template [name] [--reset]` | Lists the [templates](#templates), or switches to one |
+| `hierarchy`, `history` | See [User hierarchy](#user-hierarchy) and [Change history](#change-history) |
+| `redact-log [--dry-run]` | Masks secrets in old entries of the operation log, such as after you add a word to `sensitive` |
+| `export-seed seed.json [--users]`, `import-seed seed.json [--force]` | Copy the menu, roles and permissions to another database. See below |
+| [`schedule`](#scheduling), [`make`](#generator) | See there |
+
+`import-seed` replaces the menu. It adds the roles and permissions of the file, and updates those with the same slug. `--users` adds the accounts with the hashes of their passwords, so keep that file private. The Python and the Node edition read each other's files.
+
+To upgrade from 0.1, run `install` again, or in Django `migrate` and `super_admin menu`.
 
 Behind a proxy that ends HTTPS, pass `secure_cookie=True`, and let your server trust the proxy, so that the login limit sees each visitor's address.
 
@@ -82,6 +97,7 @@ Behind a proxy that ends HTTPS, pass `secure_cookie=True`, and let your server t
 | `list`, `show`, `form` | The fields of each page: a name, a `Column(name, label, display)` for `list` and `show`: see [Lists](#lists), or an `Input` for `form`: see [Forms](#forms) |
 | `search`, `filters`, `sort`, `per_page` | The text fields to search, the [filters](#filters-and-scopes), the first order (`"-id"` is descending), and the page size |
 | `read_only`, `can_create` | Takes the forms away |
+| `panels` | What stands below the detail page. See [Related rows](#related-rows) |
 | `saving(values, row)`, `saved(id, values)`, `deleting(row)`, `deleted(row)` | Run in the transaction. `saving` may return other values. Each may raise `Invalid({"field": "message"})` |
 | `owner`, `locked`, `history` | See [User hierarchy](#user-hierarchy) and [Change history](#change-history) |
 
@@ -126,6 +142,35 @@ admin.resource(
 
 A change in the list runs `saving` and `saved` with the values of the whole row, and writes only what changed.
 
+### Looks
+
+`show` gives a column one of the ready-made looks, or several, one after another:
+
+```python
+from super_admin import Column, cells
+
+admin.resource(Order, list=[
+    Column("status", show=cells.badge({"paid": "success", "late": "danger"})),
+    Column("progress", show=cells.progress(max=100)),
+    Column("note", show=[cells.limit(40), cells.copy()]),
+    Column("customer_id", "Customer", show=cells.modal("Customer", lambda row: customer_card(row["customer_id"]))),
+])
+```
+
+| Look | Shows |
+|---|---|
+| `badge(colors)` | A badge, or one for each value of a list. The colors are primary, success, info, warning, danger and default |
+| `progress(max=100)` | A bar |
+| `copy(text)`, `qrcode()` | A button beside the value that copies it, or shows it as a QR code |
+| `secret()` | Dots, until the admin clicks them. The value is in the page all the same |
+| `expand(content, label)`, `modal(title, content, label)` | A button that opens what `content(row)` returns, below the value or in a dialog: a widget, a list, text or HTML |
+| `link(url, new_tab=False)` | A link to what `url(row)` returns |
+| `limit(characters)`, `prefix(text)`, `suffix(text)`, `date(pattern)`, `size()`, `using({value: text})` | Other text: cut off, with something before or after it, a date as `strftime` writes it, bytes as MB, or a name for each value |
+| `image()`, `carousel()`, `download()` | Uploads or URLs |
+| `json()`, `table()` | A JSON value |
+
+They work with `display` and `edit`, and on the detail page. Exports have the text without the look. A look of your own is a function that gets a `cells.Shown` and changes its `text` or `html`.
+
 ### Filters and scopes
 
 A field name is the filter that suits its type: a choice, a text to contain, or a range. `Filter(name, kind)` chooses another: `equal`, `not_equal`, `in`, `not_in`, `contains`, `starts`, `ends`, `min`, `max`, `between`, `day`, `month`, `year`, or `compare`, where the admin chooses how to compare. `look="heading"` puts it in the heading of the column and `look="links"` shows the options above the list. Give a second filter of the same field a `key`. `where` gets the value and returns conditions of its own.
@@ -145,6 +190,21 @@ Permissions go by method and path below the panel's address:
 | `PUT /products` | Dragging rows |
 | `DELETE /products` | Deleting the selected rows |
 | `GET /products` | The list, and its exports |
+
+## Related rows
+
+```python
+from super_admin import Many, One
+
+admin.resource(Post, panels=[
+    One("category_id", ["name"]),
+    Many(Comment, ["author", "body"], key="post_id", sort="-id", per_page=10),
+    Many("tags", ["name"]),
+    lambda row: w.alert("This post is hidden.") if row["hidden"] else None,
+])
+```
+
+These stand below the detail page: the row that a foreign key points at, tables of the rows that point here through `key` or of a many-to-many field, and widgets of your own. A table has its own order and pages. When the other model is a resource too, its rows link to their pages, and an `owner` limits which rows show. Otherwise, everyone who may open the page sees them.
 
 ## Trees
 
@@ -200,6 +260,28 @@ def sales(visit):
 | `carousel([(url, caption), ...])` | Pictures, one at a time |
 
 Widgets work in `display`, `header`, `footer` and `branch` too.
+
+### Form pages
+
+```python
+from super_admin import Input, Redirect, Step
+
+
+@admin.form("tools/import", "Import prices", [Input("file", kind="file", accept=["csv"], required=True)], submit="Import")
+def import_prices(visit, values):
+    return f"Imported {read_prices(values['file'].data)} prices."
+
+
+@admin.steps("signup", "New customer", [
+    Step("company", "Company", [Input("name", required=True)]),
+    Step("person", "Contact", [Input("email", kind="email", required=True)]),
+])
+def signup(visit, values):
+    customer = create_customer(values["company"]["name"], values["person"]["email"])
+    return Redirect(visit.url(f"/customers/{customer.id}"), "Created.")
+```
+
+The items are those of a [form](#forms), without `HasMany`. The function runs in a transaction, returns a message or a `Redirect`, and raises `Invalid({"file": "message"})` to refuse; in steps, the name is `company.name`. `fill(visit)` returns the first values, and `confirm` is a question to answer first. A form in steps has no uploads. It stores nothing until the last step: the page carries the values, encrypted, for at most a day. Opening a page needs the permission `GET /tools/import`, and sending it `POST /tools/import`.
 
 ## Forms
 
@@ -260,6 +342,10 @@ admin = Admin(backend, secret=..., storage=LocalStorage("uploads"))
 Without a public address (`MEDIA_URL`, or `LocalStorage(folder, url="https://...")`), the panel sends the files itself, to signed-in admins only. Every admin who has a file's address can open it, whatever their permissions. For S3 and the like, write a `Storage` with `save`, `read`, `delete` and `url`.
 
 Files get random names. A picture must be a real JPEG, PNG, GIF, BMP or WebP. Types that a browser could run, such as HTML and SVG, are refused unless `accept` names them. `accept` limits the types and `max_size` the bytes of one file; `Admin(max_body=...)` limits the whole request, 20 MB by default. A replaced or removed file is deleted, and so are the files of a deleted row: see [Change history](#change-history).
+
+### Pictures of users
+
+With a storage, the page Users and User setting have a field for a picture, which shows in the top bar.
 
 ## Panel settings
 
@@ -435,9 +521,22 @@ super-admin schedule app:admin --work   # manage.py super_admin schedule --work
 
 Several processes may do this: each run is claimed in the database, so it happens once. A task doesn't start while it still runs. Runs that were due while no process worked are not made up for. When a process is killed during a run, the task starts again only after its `timeout`, an hour by default. `schedule` lists the tasks, and `schedule --run "Delete old carts"` runs one now. `allow_run=True` adds a button for that to the page.
 
+## Config
+
+```python
+from super_admin import Config
+
+config = Config()
+admin.extend(config)
+
+config.get("site.title", "My site")
+```
+
+The page Config has settings of your application: a name, a text and a description. `config.get(name, default)` and `config.all()` read the database each time, so a change works at once. A value whose name looks like a secret, such as `mail.password`, shows only in the form and is stored as plain text. Give the permission `ext.config` with that in mind.
+
 ## Extensions of your own
 
-An extension is an object with a method `register(admin)`, which `admin.extend` calls. In it, use what you use elsewhere, such as `admin.resource` and `admin.page`.
+An extension is an object with a method `register(admin)`, which `admin.extend` calls. In it, use what you use elsewhere, such as `admin.resource` and `admin.page`. `admin.guard(slug, (name, slug, paths))` gives such a page a permission. The class attributes `title` and `description` show on the page Extensions, where an admin imports the menu items and permissions that are missing.
 
 ## Develop
 

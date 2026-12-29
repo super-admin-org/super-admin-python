@@ -9,7 +9,7 @@ from ..... import cli
 
 
 class Command(BaseCommand):
-    help = "Super Admin: install, menu, create-user, reset-password, reset-two-factor, hierarchy, history, schedule, make"
+    help = "Super Admin: " + ", ".join(name for name, _ in cli.COMMANDS)
 
     def add_arguments(self, parser: CommandParser) -> None:
         cli.add_commands(parser, with_target=False)

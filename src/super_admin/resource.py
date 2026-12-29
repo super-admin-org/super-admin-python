@@ -13,9 +13,12 @@ from typing import Any
 
 from markupsafe import Markup, escape
 
+from .cells import Cell, Look, Shown
+from .cells import apply as apply_looks
 from .files import Batch, Storage, Upload
 from .forms import Form, HasMany, Input, element, to_input, to_param
 from .lists import Action, Filter, Scope, check_conditions, check_filter, new_order
+from .related import Many, One, Panel, planned
 from .source import Backend, Invalid, Owned, Query, Row, Source, headline, is_secret
 from .tree import Tree, walk
 
@@ -31,6 +34,8 @@ class Column:
     label: str = ""
     display: Callable[[Row], Any] | None = None
     """Gets the row and returns the content. Text is escaped; return ``markupsafe.Markup`` for HTML."""
+    show: Look | Sequence[Look] = ()
+    """How the value looks: one of the functions in ``cells``, such as ``cells.badge()``, or several, one after another."""
     edit: bool | str | Sequence[str] = False
     """Lets the admin change the value in the list. True chooses the input that suits the field; or name one: text,
     textarea, switch, select, radio, checkboxes, or order, for arrows that move the row up and down the order of a
@@ -60,6 +65,7 @@ class Resource:
         list: Iterable[str | Column] = (),
         form: Iterable[Any] = (),
         show: Iterable[str | Column] = (),
+        panels: Iterable[One | Many | Panel] = (),
         search: Iterable[str] = (),
         filters: Iterable[str | Filter] = (),
         scopes: Iterable[Scope] = (),
@@ -89,6 +95,7 @@ class Resource:
         deleted: Callable[[Row], None] | None = None,
     ) -> None:
         """``form`` holds field names, Input, Row, Tab, Fieldset, When, HasMany, Embeds, Rows, Divider and Html.
+        ``panels`` stand below the detail page: One, Many, or a function that gets the row and returns a widget.
         ``order`` is a whole number field that keeps the order of the rows, which the admin changes by dragging them.
         ``tree`` shows the rows as a tree in place of the list. Deleting a row then deletes those below it too.
         ``quick_create`` are fields of the form for new rows above the list. ``batch_edit`` opens the forms of the
@@ -138,6 +145,7 @@ class Resource:
         self.quick = tuple(quick_create) if self.can_create else ()
         self.filters = tuple(check_filter(self, one) for one in filters)
         self._check()
+        self.panels = planned(self, panels)
         if len(self.actions) < len(actions):
             raise ValueError(f"Super Admin: {self.slug} has two actions with the same key.")
         self.editors = {n: self._editor(column) for n, column in enumerate(self.columns) if column.edit}
@@ -270,6 +278,8 @@ class Resource:
 
     def text(self, column: Column, row: Row, labels: dict[str, dict[Any, str]], url: Url = str) -> Any:
         """The content of a cell. ``url`` gives the address of an uploaded file."""
+        if column.show:
+            return self._looks(column, row, labels, url)
         if column.display:
             shown = column.display(row)
             return "" if shown is None else shown
@@ -296,6 +306,20 @@ class Resource:
             return ", ".join(f"{key}: {to_text(one)}" for key, one in value.items())
         return options.get(str(value)) or to_text(value)
 
+    def _looks(self, column: Column, row: Row, labels: dict[str, dict[Any, str]], url: Url) -> Any:
+        """The content of a cell with the looks of its column."""
+        content, parts = self.text(replace(column, show=()), row, labels, url), []
+        value = row.get(column.name)
+        if column.display:
+            value = content
+        elif isinstance(value, list) and not any(isinstance(one, (dict, list)) for one in value):
+            known = labels.get(column.name) or {option: label for option, label in self.options_of(column.name)}
+            parts = [str(known.get(one, one)) for one in value]
+        html = Markup(content.__html__()) if hasattr(content, "__html__") else None
+        text = _without_tags(html) if html is not None else to_text(content)
+        looks = (column.show,) if callable(column.show) else column.show
+        return apply_looks(looks, Shown(row, value, text, url, parts, html))
+
     def _objects(self, name: str, values: list[Any]) -> Markup:
         """The objects of an Embeds or Rows field, one per line."""
         form, lines = self.form.nested[name][1], []
@@ -315,12 +339,14 @@ class Resource:
         item = self.form.named(column.name)
         if _is_group(column) and not column.display:
             return ", ".join(self.label(name) for name in column.edit if row.get(name))  # type: ignore[union-attr]
-        if not column.display and item and self.form.kind(item) in ("file", "image", "files", "images"):
+        if not (column.display or column.show) and item and self.form.kind(item) in ("file", "image", "files", "images"):
             value = row.get(column.name)
             return ", ".join(url(str(path)) for path in (value if isinstance(value, list) else [value]) if path)
         shown = self.text(column, row, labels, url)
+        if isinstance(shown, Cell):
+            return shown.plain
         if hasattr(shown, "__html__"):
-            return Markup(re.sub(r"</(div|p|li)>|<br\s*/?>", r" \g<0>", str(shown.__html__()))).striptags()
+            return _without_tags(shown.__html__())
         return to_text(shown)
 
     def cell(
@@ -563,6 +589,10 @@ def _file_links(paths: Iterable[Any], pictures: bool, url: Url) -> Markup:
         inside = Markup(_PICTURE).format(url(path), name) if pictures else escape(name)
         links.append(Markup(_LINK).format(url(path), inside))
     return Markup('<div class="flex flex-wrap gap-2">{}</div>').format(Markup("").join(links)) if len(links) > 1 else Markup("").join(links)
+
+
+def _without_tags(html: str) -> str:
+    return Markup(re.sub(r"</(div|p|li)>|<br\s*/?>", r" \g<0>", str(html))).striptags()
 
 
 def to_text(value: Any) -> str:

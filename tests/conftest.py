@@ -89,6 +89,7 @@ def sqlalchemy_admin():
 
     import extras
     import forms
+    import looks
     import notes
     import pages
     import shop
@@ -115,6 +116,7 @@ def sqlalchemy_admin():
     tasks.add(admin, shop.Task, slug="tasks", title="Tasks")
     pages.add(admin, shop.Shelf, slug="shelves", title="Shelves")
     notes.add(admin, shop.Note, shop.Tag)
+    looks.add(admin, shop)
     extras.add(admin, "shop:Base", lambda: admin.app)
     return admin, engine
 

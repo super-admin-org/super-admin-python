@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% block content %}
+{% import "fields.html" as fields %}
+<h1 class="text-xl font-semibold text-gray-800 mb-4">{{ page.title }}</h1>
+<form method="POST" action="{{ page.action }}" class="glass-card"{% if page.uploads %} enctype="multipart/form-data"{% endif %}{% if page.folded %} novalidate{% endif %}{% if page.confirm %} data-confirm="{{ page.confirm }}"{% endif %}>
+    <div hidden><input type="hidden" name="_token" value="{{ panel.csrf }}">{% if page.state %}<input type="hidden" name="_state" value="{{ page.state }}">{% endif %}</div>
+    {% if page.steps|length %}
+    {# The Enter key presses the first button of a form. #}
+    <button type="submit" name="_go" value="next" class="sr-only" tabindex="-1" aria-hidden="true">{{ page.submit }}</button>
+    <ol class="form-steps" aria-label="Steps" data-manual="steps">
+        {% for step in page.steps %}
+        <li class="form-step{% if step.now %} form-step-now{% elif step.done %} form-step-done{% endif %}"{% if step.now %} aria-current="step"{% endif %}>
+            {% if step.go %}<button type="submit" name="_go" value="{{ step.go }}" formnovalidate class="form-step-link">{% else %}<span class="form-step-link">{% endif %}
+                <span class="form-step-number">{% if step.done and not step.now %}<i class="icon-check" aria-hidden="true"></i><span class="sr-only">Done:</span>{% else %}{{ step.number }}{% endif %}</span>
+                <span class="form-step-title">{{ step.title }}</span>
+            {% if step.go %}</button>{% else %}</span>{% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+    {% endif %}
+    {% if page.description %}<p class="px-5 pt-5 text-sm text-gray-600 whitespace-pre-line">{{ page.description }}</p>{% endif %}
+    {% if page.error %}<div class="glass-alert-danger mx-5 mt-5" role="alert">{{ page.error }}</div>{% endif %}
+    <div class="p-5 space-y-4">
+        <div class="space-y-4" data-manual="fields">{% for child in page.nodes %}{{ fields.node(child) }}{% endfor %}</div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+            {% if page.back %}<button type="submit" name="_go" value="{{ page.back }}" formnovalidate class="glass-btn glass-btn-secondary">Back</button>{% endif %}
+            <button type="submit"{% if page.steps|length %} name="_go" value="next"{% endif %} class="glass-btn glass-btn-primary" data-manual="save">{{ page.submit }}</button>
+        </div>
+    </div>
+</form>
+<script src="{{ panel.assets }}/super-admin-form.js?v={{ panel.version }}" defer></script>
+{% if page.icons %}<script src="{{ panel.assets }}/super-admin-icon-picker.js?v={{ panel.version }}" defer></script>{% endif %}
+{% endblock %}

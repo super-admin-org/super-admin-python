@@ -14,6 +14,7 @@ from super_admin import (
     Action,
     Admin,
     Column,
+    Config,
     Fieldset,
     Filter,
     HasMany,
@@ -22,13 +23,18 @@ from super_admin import (
     LocalStorage,
     LogFile,
     LogViewer,
+    Many,
+    One,
+    Redirect,
     Row,
     Rows,
     Scheduling,
     Scope,
+    Step,
     Tab,
     Tree,
     When,
+    cells,
 )
 from super_admin import widgets as w
 from super_admin.backends.sqlalchemy import SQLAlchemyBackend
@@ -107,13 +113,25 @@ def update(rows: list[dict], values: dict) -> str:
     return f"Changed {len(rows)} products."
 
 
+def size_table(sizes: list[dict] | None) -> object:
+    return w.table(["Size", "Stock"], [[one["size"], one["stock"]] for one in sizes or []])
+
+
 admin.resource(
     Product, title="Products", search=["name", "description"],
     list=[
         "id", Column("photo", hidden=True), Column("name", edit=True), Column("category_id", edit=True),
         Column("price", edit=True, total=True), Column("status", edit="radio"), Column("in_stock", edit=True),
-        Column("labels", hidden=True), Column("sale_from", edit=True, hidden=True),
+        Column("labels", show=cells.badge({"new": "info", "sale": "danger"})), Column("sale_from", edit=True, hidden=True),
+        Column("weight", show=cells.progress(max=5000), hidden=True),
     ],
+    show=[
+        "id", Column("photo", show=cells.image()), Column("name", show=cells.copy()), "category_id", "price",
+        Column("status", show=cells.badge({"live": "success"})), "in_stock", Column("weight", show=cells.progress(max=5000)),
+        Column("labels", show=cells.badge({"new": "info", "sale": "danger"})), "description",
+        Column("sizes", show=cells.modal("Sizes", lambda row: size_table(row["sizes"]), "Show the sizes")),
+    ],
+    panels=[One("category_id", ["name", "shown"]), Many(Review, ["author", "stars", "shown"], key="product_id", sort="-id")],
     filters=[Filter("name", look="heading"), Filter("category_id", look="links"), Filter("price"), "status", "sale_from"],
     scopes=[Scope("Live", [("status", "=", "live")]), Scope("Sold out", [("in_stock", False)])],
     actions=[
@@ -180,6 +198,29 @@ def stock(visit):
     return w.tabs(w.tab("In stock", names(True)), w.tab("Sold out", names(False)), w.tab("All products", url=visit.url("/products")))
 
 
+@admin.form(
+    "prices", "Change all prices", [Input("percent", kind="number", required=True, min=-90, max=100, append="%")],
+    icon="icon-calculator", description="Raises or lowers the price of every product.", submit="Change",
+    confirm="Change the price of every product?",
+)
+def change_prices(visit, values):
+    products = admin.resources["products"].source
+    rows, _ = products.list(Query(per_page=1000))
+    for row in rows:
+        products.update(row["id"], {"price": round(float(row["price"]) * (100 + float(values["percent"])) / 100, 2)})
+    return f"Changed {len(rows)} prices."
+
+
+@admin.steps("arrivals", "New arrival", [
+    Step("product", "Product", [Input("name", required=True), Input("price", kind="number", required=True, min=0, prepend="$")]),
+    Step("stock", "Stock", [Input("in_stock", "In stock", kind="switch")], description="Can it be sold now?"),
+], icon="icon-plus")
+def add_arrival(visit, values):
+    products = admin.resources["products"].source
+    key = products.create({**values["product"], **values["stock"], "category_id": 1, "status": "draft", "sold_as": "item", "position": 0})
+    return Redirect(visit.url(f"/products/{key}"), "Added.")
+
+
 admin.manual(
     "stock", "Shows which products can be sold now.", "এখন কোন পণ্য বিক্রি করা যাবে তা দেখায়।",
     needs=[("products", "Only products that are there show here.", "শুধু যোগ করা পণ্য এখানে দেখা যায়।")],
@@ -209,7 +250,8 @@ def count_sold_out(run):
     run.write(f"{count} products are sold out.")
 
 
-admin.extend(helpers, LogViewer("demo_logs"), scheduling)
+config = Config()  # config.get("site.title") reads a setting of the page Config.
+admin.extend(helpers, LogViewer("demo_logs"), scheduling, config)
 app.mount("/admin", admin.asgi())
 
 
@@ -227,8 +269,15 @@ if __name__ == "__main__":
             session.flush()
             session.add(Category(name="Novels", position=3, parent_id=shelves[0].id))
             session.add_all(
-                Product(name=f"Product {n}", category=shelves[n % 2], price=n * 1.5, status="live" if n % 3 else "draft", position=n)
+                Product(
+                    name=f"Product {n}", category=shelves[n % 2], price=n * 1.5, status="live" if n % 3 else "draft", position=n,
+                    weight=n * 100, labels=["new"] if n % 5 == 0 else None, sizes=[{"size": "S", "stock": n}, {"size": "L", "stock": 2}],
+                )
                 for n in range(1, 46)
+            )
+            session.flush()
+            session.add_all(
+                Review(product_id=45, author=author, stars=stars) for author, stars in [("Lena", 5), ("Tom", 4), ("Mina", 5)]
             )
     install(admin, password="admin")  # In production, run `super-admin install app:admin` instead.
     logging.basicConfig(handlers=[LogFile("demo_logs")], level="INFO")

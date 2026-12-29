@@ -76,6 +76,9 @@ class DjangoSource(Source):
                 label = str(many.verbose_name)
                 self.fields[many.name] = Field(many.name, "many", label=label[:1].upper() + label[1:], nullable=many.blank)
 
+    def target(self, name: str) -> Source:
+        return DjangoSource(self.model._meta.get_field(_name(self.model, name)).related_model)  # type: ignore[arg-type]
+
     def sibling(self, model: type[models.Model]) -> Source:
         return DjangoSource(model)
 
@@ -249,6 +252,7 @@ class DjangoBackend(Backend):
         tables = {
             "users": own.User, "roles": own.Role, "permissions": own.Permission, "menu": own.Menu,
             "operation_log": own.OperationLog, "settings": own.Setting, "history": own.Change,
+            "config": own.Config,
         }
         return DjangoSource(tables[name])
 

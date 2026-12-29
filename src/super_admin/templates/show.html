@@ -17,6 +17,7 @@
         </tbody></table>
     </div>
 </div>
+{% for one in page.panels %}{% include "related.html" %}{% endfor %}
 {{ cells.action_forms(page.actions, panel.csrf, fields) }}
 {% if page.scripts %}<script src="{{ panel.assets }}/super-admin-form.js?v={{ panel.version }}" defer></script><script src="{{ panel.assets }}/super-admin-icon-picker.js?v={{ panel.version }}" defer></script>{% endif %}
 {% endblock %}

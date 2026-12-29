@@ -346,3 +346,18 @@ def new_order(rows: list[Row], pk: str, name: str, ids: list[str]) -> list[tuple
     for n in range(1, len(numbers)):
         numbers[n] = max(numbers[n], numbers[n - 1] + 1)
     return [(known[key][pk], number) for key, number in zip(ids, numbers) if known[key][name] != number]
+
+
+def page_links(number: int, last: int, url: Callable[[int], str]) -> list[Row]:
+    """Previous, the pages around the current one, and next."""
+    if last < 2:
+        return []
+    shown = sorted({1, last, *range(max(1, number - 2), min(last, number + 2) + 1)})
+    links = [{"label": "‹", "url": url(number - 1) if number > 1 else "", "active": False}]
+    previous = 0
+    for n in shown:
+        if n - previous > 1:
+            links.append({"label": "…", "url": "", "active": False})
+        links.append({"label": str(n), "url": url(n), "active": n == number})
+        previous = n
+    return [*links, {"label": "›", "url": url(number + 1) if number < last else "", "active": False}]

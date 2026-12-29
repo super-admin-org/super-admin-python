@@ -156,6 +156,10 @@ class Source(ABC):
         """For each of these rows, the IDs in its ``many`` field ``name``. Rows without any may be left out."""
 
     @abstractmethod
+    def target(self, name: str) -> Source:
+        """The source of the model that a relation or a ``many`` field points at."""
+
+    @abstractmethod
     def sibling(self, model: Any) -> Source:
         """The source of another model of the same database."""
 
@@ -226,6 +230,9 @@ class Limited(Source):
 
     def related(self, name: str, ids: Iterable[Any]) -> dict[Any, list[Any]]:
         return self.inner.related(name, ids)
+
+    def target(self, name: str) -> Source:
+        return self.inner.target(name)
 
     def sibling(self, model: Any) -> Source:
         return self.inner.sibling(model)

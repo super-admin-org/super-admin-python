@@ -38,7 +38,7 @@
                     {% if panel.navbar.right %}<div class="flex items-center gap-2">{{ panel.navbar.right }}</div>{% endif %}
                     {% if panel.manual %}<a href="#page-manual" class="p-2 rounded-lg text-gray-500 hover:bg-white/50 hover:text-primary-600 transition-colors" title="How to use this page" data-manual-open><i class="icon-question-circle text-lg" aria-hidden="true"></i><span class="sr-only">How to use this page</span></a>{% endif %}
                     <div class="dropdown">
-                        <button type="button" id="user-menu" data-sa-toggle="dropdown" aria-expanded="false" class="flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-primary-600"><span>{{ panel.user }}</span> <i class="icon-angle-down text-xs"></i></button>
+                        <button type="button" id="user-menu" data-sa-toggle="dropdown" aria-expanded="false" class="flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-primary-600">{% if panel.avatar %}<img src="{{ panel.avatar }}" alt="" class="h-8 w-8 rounded-full object-cover">{% endif %}<span>{{ panel.user }}</span> <i class="icon-angle-down text-xs"></i></button>
                         <div class="dropdown-menu dropdown-menu-end hidden">
                             <a href="{{ panel.setting }}" class="dropdown-item"><i class="icon-user"></i> User setting</a>
                             <a href="{{ panel.two_factor }}" class="dropdown-item"><i class="icon-shield-alt"></i> Two-factor login</a>

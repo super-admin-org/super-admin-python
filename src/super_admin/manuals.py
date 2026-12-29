@@ -39,7 +39,11 @@ def build(
 
 
 def panels_own(admin: Admin, page: str) -> bool:
-    return page == "dashboard" or page.startswith("auth/") or page in admin.tools
+    return page == "dashboard" or page.startswith("auth/") or _of_extension(admin, page)
+
+
+def _of_extension(admin: Admin, page: str) -> bool:
+    return page in admin.tools or any(page == slug or page.startswith(slug + "/") for slug in admin.guards)
 
 
 def _generic(admin: Admin) -> dict[str, Manual]:
@@ -59,7 +63,7 @@ def _generic(admin: Admin) -> dict[str, Manual]:
 def collect(admin: Admin) -> dict[str, Manual]:
     """The manual of every page: the application's own, else the panel's, else the generic one. The panel's pages come first."""
     generic, tools = _generic(admin), _texts()["tools"]
-    built_in = {**_texts()["pages"], **{page: tools[page] for page in admin.tools if page in tools}}
+    built_in = {**_texts()["pages"], **{page: one for page, one in tools.items() if _of_extension(admin, page)}}
     manuals = {**built_in, **{page: one for page, one in generic.items() if page not in built_in}}
     for page, own in admin.manuals.items():
         names = manuals.get(page, {}).get("title", "") or (admin.pages[page].title if page in admin.pages else page)

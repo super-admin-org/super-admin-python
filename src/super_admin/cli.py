@@ -5,14 +5,17 @@ from __future__ import annotations
 import argparse
 import getpass
 import importlib
+import json
 import os
+import re
 import signal
 import sys
 from collections.abc import Callable, Sequence
 
-from . import history, make, system
+from . import history, make, seed, system
 from .admin import Admin
 from .hierarchy import SWITCHES, UserTree
+from .sensitive import MASK
 from .settings import Settings
 from .source import Query
 from .tools import took
@@ -37,6 +40,11 @@ COMMANDS = (
     ("reset-two-factor", "turn off the two-factor login of an account that lost its phone"),
     ("schedule", "list the scheduled tasks, run one, or run them all when they are due"),
     ("make", "write the resource of a model"),
+    ("permissions", "add permissions to list, view, create, edit and delete, for each resource and page"),
+    ("template", "list the templates of the panel, or switch to one"),
+    ("redact-log", "mask passwords and other secrets in the old entries of the operation log"),
+    ("export-seed", "write the menu, roles and permissions to a file"),
+    ("import-seed", "put the menu, roles and permissions of a file into the database"),
 )
 
 
@@ -70,6 +78,19 @@ def add_commands(parser: argparse.ArgumentParser, with_target: bool) -> None:
             command.add_argument("--package", required=True, help="where the file goes, such as shop.resources")
             command.add_argument("--preview", action="store_true", help="show the code, and write nothing")
             command.add_argument("--replace", action="store_true", help="replace a file that exists")
+        if name == "permissions":
+            command.add_argument("--resources", metavar="SLUGS", default="", help="only these, with commas between them")
+        if name == "template":
+            command.add_argument("name", nargs="?", help="the template to switch to")
+            command.add_argument("--reset", action="store_true", help="go back to the template of the application's code")
+        if name == "redact-log":
+            command.add_argument("--dry-run", action="store_true", help="count the entries that hold a secret, and change none")
+        if name in ("export-seed", "import-seed"):
+            command.add_argument("path", help="the JSON file")
+        if name == "export-seed":
+            command.add_argument("--users", action="store_true", help="add the accounts, with the hashes of their passwords")
+        if name == "import-seed":
+            command.add_argument("--force", action="store_true", help="replace the menu without asking")
 
 
 def run(admin: Admin, options: argparse.Namespace, ask: Callable[[str], str] = input) -> list[str]:
@@ -93,6 +114,20 @@ def run(admin: Admin, options: argparse.Namespace, ask: Callable[[str], str] = i
         if options.preview:
             return [code for _, code in made.files]
         return [*(f"Wrote {path}." for path, _ in made.files), *(f"\n{text}\n    {code}" for text, code in made.steps)]
+    if options.action == "permissions":
+        return _permissions(admin, options.resources)
+    if options.action == "template":
+        return _template(admin, options)
+    if options.action == "redact-log":
+        return _redact(admin, options.dry_run)
+    if options.action == "export-seed":
+        return seed.export(admin, options.path, options.users)
+    if options.action == "import-seed":
+        data = seed.read(options.path)
+        question = "Replace the menu, and change the roles, permissions and accounts that the file has too? [y/N] "
+        if not options.force and ask(question).strip().lower() not in ("y", "yes"):
+            return ["Nothing was changed."]
+        return seed.restore(admin, data)
     password = password or getpass.getpass("Password: ")
     if not password:
         raise ValueError("The password can't be empty.")
@@ -150,6 +185,72 @@ def _history(admin: Admin, options: argparse.Namespace, ask: Callable[[str], str
     if not options.force and ask(question).strip().lower() not in ("y", "yes"):
         return ["Nothing was deleted."]
     return [f"Deleted {history.prune(admin, days)} history entries."]
+
+
+def _permissions(admin: Admin, only: str) -> list[str]:
+    wanted = [slug.strip().strip("/") for slug in only.split(",") if slug.strip()]
+    known = {**admin.resources, **admin.pages}
+    if unknown := [slug for slug in wanted if slug not in known]:
+        raise ValueError(f"The panel has no resource or page {unknown[0]!r}.")
+    done: list[str] = []
+    with admin.backend.transaction():
+        for slug, one in known.items():
+            if (wanted and slug not in wanted) or slug in admin.guards:
+                continue
+            path = f"/{slug}"
+            if slug in admin.pages:
+                system.add_permission(admin, one.title, slug, path, done)
+                continue
+            resource, kinds = admin.resources[slug], [("list", "GET", path), ("view", "GET", f"{path}/*")]
+            if resource.can_create:
+                kinds.append(("create", "POST", path))
+            if not resource.read_only:
+                kinds += [("edit", "PUT", f"{path}\r\n{path}/*"), ("delete", "DELETE", f"{path}\r\n{path}/*")]
+            if resource.actions:
+                kinds.append(("actions", "POST", f"{path}/actions/*"))
+            for kind, method, paths in kinds:
+                system.add_permission(admin, f"{resource.title}: {kind}", f"{slug}.{kind}", paths, done, method)
+    return [*done, "Give them to roles on the page Roles."] if done else ["Every permission exists already."]
+
+
+def _template(admin: Admin, options: argparse.Namespace) -> list[str]:
+    settings = Settings(admin.backend, admin.defaults)
+    if options.reset:
+        settings.save("template", "")
+        return [f"The template is {admin.defaults['template']} again."]
+    if options.name:
+        if options.name not in admin.looks:
+            raise ValueError(f"There is no template {options.name!r}. There are: {', '.join(admin.looks)}.")
+        settings.save("template", options.name)
+        return [f"The template is {options.name} now."]
+    stored = settings.stored.get("template", "")
+    active = stored if stored in admin.looks else admin.defaults["template"]
+    return [f"{one.name}: {one.label}, {one.framework}{' (active)' if one.name == active else ''}" for one in admin.looks.values()]
+
+
+def _redact(admin: Admin, dry_run: bool) -> list[str]:
+    source, last, count = admin.backend.system("operation_log"), 0, 0
+    while rows := source.list(Query(filters=(("id", ">", last),), sort="id", per_page=500, counted=False))[0]:
+        last = rows[-1]["id"]
+        for row in rows:
+            clean = _redacted(admin, row["path"], row["input"] or "")
+            if clean != row["input"] and clean:
+                count += 1
+                if not dry_run:
+                    source.update(row["id"], {"input": clean})
+    return [f"{count} entries of the operation log hold a secret." if dry_run else f"Masked {count} entries of the operation log."]
+
+
+def _redacted(admin: Admin, path: str, text: str) -> str:
+    """The input of a log entry without secrets."""
+    try:
+        sent = json.loads(text) if text else {}
+    except ValueError:  # A long entry was cut off.
+        return json.dumps({"input": MASK}) if re.search(r"passw|secret|token|recovery_code", text, re.IGNORECASE) else text
+    clean = admin.mask_secrets.clean("", sent)
+    if isinstance(clean, dict) and path.startswith("/auth/two-factor"):
+        clean = {name: MASK if name in ("code", "recovery_code") and value else value for name, value in clean.items()}
+    return text if clean == sent else json.dumps(clean, ensure_ascii=False)
 
 
 def main(arguments: Sequence[str] | None = None) -> None:

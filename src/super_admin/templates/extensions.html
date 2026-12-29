@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+{% block content %}
+<h1 class="text-xl font-semibold text-gray-800 mb-2">{{ page.title }}</h1>
+<p class="text-sm text-gray-600 mb-5">The application installs extensions in its code. Import one to add its menu items and permissions.</p>
+{% if page.extensions|length %}
+<div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+    {% for one in page.extensions %}
+    <div class="glass-card p-5 flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-semibold text-gray-800">{{ one.title }}</h2>
+            {% if one.missing %}<span class="badge bg-warning">Not imported</span>{% else %}<span class="badge bg-success">Imported</span>{% endif %}
+        </div>
+        {% if one.description %}<p class="text-sm text-gray-600">{{ one.description }}</p>{% endif %}
+        <p class="text-xs text-gray-500">Menu items: {{ one.menu }} · Permissions: {{ one.permissions }}{% if one.missing %} · Missing: {{ one.missing }}{% endif %}</p>
+        <div class="mt-auto pt-2 flex flex-wrap gap-2">
+            {% if one.url %}<a href="{{ one.url }}" class="glass-btn glass-btn-secondary text-sm" data-manual="open"><i class="icon-external-link-alt"></i> Open</a>{% endif %}
+            {% if one.missing and one.action %}
+            <form method="POST" action="{{ one.action }}">
+                <input type="hidden" name="_token" value="{{ panel.csrf }}">
+                <button type="submit" class="glass-btn glass-btn-primary text-sm" data-manual="import"><i class="icon-download"></i> Import</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}<div class="glass-card p-5 text-sm text-gray-600">No extensions are installed.</div>{% endif %}
+{% endblock %}

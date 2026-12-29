@@ -68,6 +68,7 @@ class AdminUser(_Times, Base):
     username: Mapped[str] = mapped_column(sa.String(190), unique=True)
     password: Mapped[str] = mapped_column(sa.String(255))
     name: Mapped[str] = mapped_column(sa.String(255))
+    avatar: Mapped[str | None] = mapped_column(sa.String(255))
     two_factor_secret: Mapped[str | None] = mapped_column(sa.Text)
     two_factor_recovery_codes: Mapped[str | None] = mapped_column(sa.Text)
     two_factor_confirmed_at: Mapped[dt.datetime | None] = mapped_column()
@@ -116,6 +117,14 @@ class AdminSetting(_Times, Base):
     value: Mapped[str | None] = mapped_column(sa.Text)
 
 
+class AdminConfig(_Times, Base):
+    __tablename__ = "admin_config"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(sa.String(190), unique=True)
+    value: Mapped[str | None] = mapped_column(sa.Text)
+    description: Mapped[str | None] = mapped_column(sa.Text)
+
+
 _Big = sa.BigInteger().with_variant(sa.Integer, "sqlite")
 _LongText = sa.Text().with_variant(LONGTEXT, "mysql", "mariadb")
 
@@ -148,6 +157,7 @@ _SYSTEM = {
     "operation_log": AdminOperationLog,
     "settings": AdminSetting,
     "history": AdminChange,
+    "config": AdminConfig,
 }
 
 
@@ -212,6 +222,9 @@ class SQLAlchemySource(Source):
             if rel.secondary is not None and not rel.viewonly and len(rel.mapper.primary_key) == 1:
                 self.fields[rel.key] = Field(rel.key, "many", nullable=True)
                 self._targets[rel.key] = rel.mapper.class_
+
+    def target(self, name: str) -> Source:
+        return self.backend.source(self._targets[name])
 
     def sibling(self, model: type[Any]) -> Source:
         return self.backend.source(model)
@@ -438,6 +451,15 @@ class SQLAlchemyBackend(Backend):
 
     def create_tables(self) -> None:
         Base.metadata.create_all(self.engine)
+        # Tables of an older version get their new columns, which are all nullable.
+        found, quote = sa.inspect(self.engine), self.engine.dialect.identifier_preparer
+        with self.engine.begin() as connection:
+            for table in Base.metadata.sorted_tables:
+                known = {column["name"] for column in found.get_columns(table.name)}
+                for column in table.columns:
+                    if column.name not in known:
+                        name, kind = quote.format_column(column), column.type.compile(self.engine.dialect)
+                        connection.exec_driver_sql(f"ALTER TABLE {quote.format_table(table)} ADD COLUMN {name} {kind}")
 
     def databases(self) -> dict[str, Any]:
         return {"default": self.engine}

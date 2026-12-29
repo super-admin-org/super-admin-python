@@ -43,6 +43,7 @@ class User(Times):
     username = models.CharField(max_length=190, unique=True)
     password = models.CharField(max_length=255)
     name = models.CharField(max_length=255)
+    avatar = models.CharField(max_length=255, null=True, blank=True)
     two_factor_secret = models.TextField(null=True, blank=True)
     two_factor_recovery_codes = models.TextField(null=True, blank=True)
     two_factor_confirmed_at = models.DateTimeField(null=True, blank=True)
@@ -95,6 +96,17 @@ class Setting(Times):
 
     class Meta:
         db_table = "admin_settings"
+
+
+class Config(Times):
+    """A setting of the application, which admins change on the page Config."""
+
+    name = models.CharField(max_length=190, unique=True)
+    value = models.TextField(null=True, blank=True)
+    description = models.TextField(null=True, blank=True)
+
+    class Meta:
+        db_table = "admin_config"
 
 
 class Change(models.Model):

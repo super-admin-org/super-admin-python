@@ -22,18 +22,19 @@ from urllib.parse import quote, unquote, urlencode, urlsplit
 
 from markupsafe import Markup
 
-from . import account, export, hierarchy, history, looks, manuals, security, system, widgets
+from . import account, export, extensions, hierarchy, history, looks, manuals, related, security, system, widgets
 from .files import IMAGES, Storage, is_link
+from .formpages import FormPage, Step, StepsPage
 from .hierarchy import Hierarchy
 from .http import MAX_BODY, Request, Response, Stop, parse_pairs, plain_names
-from .lists import Action, Listing, Redirect, whole
+from .lists import Action, Listing, Redirect, page_links, whole
 from .permissions import ADMINISTRATOR, User
 from .resource import SLUG, Column, Resource
 from .security import REMEMBER_SECONDS, SESSION_COOKIE, Session, Signer, Throttle, hash_password, verify_password
 from .sensitive import MASK, Mask, hidden_in
 from .settings import Settings, check
 from .source import Backend, Invalid, Query, Row, Source, recording
-from .tools import Extension, Tool, missing
+from .tools import Extension, Installed, Tool, installed, missing
 from .tree import MAX_ROWS
 from .version import __version__
 
@@ -125,6 +126,11 @@ class Page:
     icon: str
     content: Content
 
+    def open(self, admin: Admin, ctx: Context) -> Response:
+        if ctx.request.method != "GET":
+            raise missing()
+        return admin._own(ctx, self.title, self.content)
+
 
 class Admin:
     def __init__(
@@ -166,8 +172,11 @@ class Admin:
         self.signer = Signer(secret)
         self.throttle, self.code_throttle, self.confirm_throttle = Throttle(), Throttle(5, 15 * 60), Throttle()
         self.resources: dict[str, Resource] = {}
-        self.pages: dict[str, Page] = {}
+        self.pages: dict[str, Page | FormPage | StepsPage] = {}
         self.tools: dict[str, Tool] = {}
+        self.guards: dict[str, tuple[str, str, str]] = {}
+        """The permissions of the resources and pages that extensions added, by slug."""
+        self.extensions: list[Installed] = []
         self.scheduling: Scheduling | None = None
         self.loaded: list[str] = []
         self._home: Content | None = None
@@ -181,7 +190,10 @@ class Admin:
 
     def resource(self, model: Any, **options: Any) -> Resource:
         """Adds the pages of a model. The options are those of Resource."""
-        resource = Resource(self.backend.source(model), **options)
+        return self.add(Resource(self.backend.source(model), **options))
+
+    def add(self, resource: Resource) -> Resource:
+        """Adds the pages of a Resource that is made already, as an extension does."""
         self._free(resource.slug)
         if resource.form.uploads and self.storage is None:
             raise ValueError(f"Super Admin: {resource.slug} has file fields, so Admin needs a storage=.")
@@ -208,19 +220,58 @@ class Admin:
     def page(self, slug: str, title: str, content: Content | None = None, *, icon: str = "icon-file-alt") -> Any:
         """Adds a page of your own, which shows what ``content`` returns. Without ``content``, it decorates the function."""
         def add(content: Content) -> Content:
-            if not SLUG.fullmatch(slug):
-                raise ValueError(f"Super Admin: {slug!r} can't be a slug.")
-            self._free(slug)
-            self.pages[slug] = Page(slug, title, icon, content)
+            self._add_page(Page(slug, title, icon, content))
             return content
 
         return add if content is None else add(content)
 
-    def extend(self, *extensions: Extension) -> None:
+    def _add_page(self, page: Page | FormPage | StepsPage) -> None:
+        if not SLUG.fullmatch(page.slug):
+            raise ValueError(f"Super Admin: {page.slug!r} can't be a slug.")
+        self._free(page.slug)
+        self.pages[page.slug] = page
+
+    def form(
+        self, slug: str, title: str, items: Iterable[Any], handle: Callable[[Visit, Row], str | Redirect | None] | None = None, *,
+        icon: str = "icon-edit", fill: Callable[[Visit], Row] | None = None, description: str = "", submit: str = "Save", confirm: str = "",
+    ) -> Any:
+        """Adds a page with a form that isn't a resource's. ``items`` are inputs with a kind, and any layout. ``handle`` gets the
+        Visit and the values, in a transaction. It returns the message the admin sees, or a Redirect, and raises Invalid to refuse.
+        ``fill`` returns what the form starts with. ``confirm`` is a question to answer first. Without ``handle``, it decorates the
+        function. Opening the page takes a permission for GET, and sending the form one for POST."""
+        def add(handle: Callable[[Visit, Row], str | Redirect | None]) -> Any:
+            page = FormPage(slug, title, icon, [*items], handle, fill, description, submit, confirm)
+            if page.inputs.uploads and self.storage is None:
+                raise ValueError(f"Super Admin: {slug} has file fields, so Admin needs a storage=.")
+            self._add_page(page)
+            return handle
+
+        return add if handle is None else add(handle)
+
+    def steps(
+        self, slug: str, title: str, steps: Iterable[Step], done: Callable[[Visit, Row], str | Redirect | None] | None = None, *,
+        icon: str = "icon-list-ol", description: str = "", submit: str = "Finish",
+    ) -> Any:
+        """Adds a page with a form in steps. ``done`` gets the Visit and the values of every step by its key, once all of them are
+        right, and returns what the function of ``form`` does. Until then nothing is stored: the page carries what was filled in,
+        encrypted. Without ``done``, it decorates the function."""
+        def add(done: Callable[[Visit, Row], str | Redirect | None]) -> Any:
+            self._add_page(StepsPage(slug, title, icon, [*steps], done, description, submit))
+            return done
+
+        return add if done is None else add(done)
+
+    def extend(self, *new: Extension) -> None:
         """Adds extensions: ``Helpers()``, ``LogViewer("logs")``, ``Scheduling()``, or one of your own with a method ``register(admin)``.
         The command ``menu`` then adds their pages to the menu, and their permissions."""
-        for one in extensions:
-            one.register(self)
+        for one in new:
+            self.extensions.append(installed(self, one))
+
+    def guard(self, slug: str, permission: tuple[str, str, str]) -> None:
+        """Gives a resource or page of an extension a permission: its name, slug and paths. The menu item then asks for it."""
+        if slug not in self.resources and slug not in self.pages:
+            raise ValueError(f"Super Admin: there is no resource or page {slug!r} to guard.")
+        self.guards[slug] = permission
 
     def tool(self, tool: Tool) -> None:
         """Adds a page of an extension."""
@@ -376,6 +427,8 @@ class Admin:
             return account.panel_settings(self, ctx)
         if path == "/auth/templates" and method in ("GET", "PUT", "DELETE"):
             return account.templates(self, ctx)
+        if path == "/auth/extensions" or path.startswith("/auth/extensions/"):
+            return extensions.page(self, ctx, path.split("/")[3:])
         if path == "/auth/users/hierarchy" and method == "PUT":
             return hierarchy.save(self, ctx)
         if path == "/auth/history" or path.startswith("/auth/history/"):
@@ -388,8 +441,8 @@ class Admin:
         for size in range(len(parts), 0, -1):
             if tool := self.tools.get("/".join(parts[:size])):
                 return tool.open(self, ctx, parts[size:])
-        if (own := self.pages.get(path.strip("/"))) and method == "GET":
-            return self._own(ctx, own.title, own.content)
+        if own := self.pages.get(path.strip("/")):
+            return own.open(self, ctx)
         resource, rest = self._find(path)
         if resource is None:
             raise missing()
@@ -432,7 +485,7 @@ class Admin:
 
     def system(self) -> dict[str, Resource]:
         if self._system is None:
-            self._system = {**system.resources(self.backend), "auth/history": history.resource(self)}
+            self._system = {**system.resources(self.backend, self.storage is not None), "auth/history": history.resource(self)}
         return self._system
 
     def _find(self, path: str) -> tuple[Resource | None, list[str]]:
@@ -448,7 +501,7 @@ class Admin:
         """The resource as the signed-in admin may use it, by their place in the user hierarchy."""
         assert ctx.user is not None
         if resource.slug in system.PLACED:
-            return system.PLACED[resource.slug](self.backend, ctx.hierarchy)
+            return system.PLACED[resource.slug](self.backend, ctx.hierarchy, self.storage is not None)
         if resource.slug == "auth/history":
             return history.resource(self)
         return resource.visit(ctx.user.id, ctx.hierarchy.owners, ctx.hierarchy.people) if resource.owner else resource
@@ -509,25 +562,29 @@ class Admin:
 
     def _setting(self, ctx: Context) -> Response:
         assert ctx.user is not None
-        users, resource = self.backend.system("users"), system.setting(self.backend)
+        user = ctx.user
+
+        def saving(values: Row, row: Row | None) -> Row:
+            if "password" in values:
+                if not verify_password(ctx.request.value("current_password"), user.password):
+                    raise Invalid({"_form": "Enter your current password to change it."})
+                values["password"] = hash_password(values["password"])
+            return values
+
+        users, resource = self.backend.system("users"), system.setting(self.backend, saving, self.storage is not None)
         errors: dict[str, str] = {}
         raw, row = None, users.get(ctx.user.id) or {}
         if ctx.request.method == "PUT":
             raw = ctx.request.form
             try:
-                values = resource.form.read(raw, {}, row)
+                _, values = resource.save(self.backend, self.storage, raw, ctx.request.files, row)
                 if "password" in values:
-                    if not verify_password(ctx.request.value("current_password"), ctx.user.password):
-                        raise Invalid({"_form": "Enter your current password to change it."})
-                    values["password"] = hash_password(values["password"])
                     ctx.session.mark = self.mark({**ctx.account, **values})
-                with self.backend.transaction():
-                    users.update(ctx.user.id, values)
                 ctx.session.notice, ctx.dirty = "Saved.", True
                 return Response.redirect(ctx.request.url("/auth/setting"))
             except Invalid as invalid:
                 errors = invalid.errors
-        nodes = resource.form.view(row, raw, errors, str)
+        nodes = resource.form.view(row, raw, errors, self.file_url(ctx))
         current = {
             **nodes[-1]["field"], "name": "current_password", "label": "Current password",
             "help": "Only needed for a new password.", "error": "",
@@ -535,6 +592,7 @@ class Admin:
         page = {
             "title": "User setting", "action": ctx.request.url("/auth/setting"), "method": "PUT", "back": "", "after": [], "following": [],
             "nodes": [*nodes, {"node": "field", "field": current}], "error": errors.get("_form", ""),
+            "uploads": bool(resource.form.uploads),
         }
         return self.render(ctx, "form.html", page, 422 if errors else 200, manual="auth/setting")
 
@@ -575,7 +633,7 @@ class Admin:
         columns = [resource.columns[n] for n in listing.columns]
         rows = resource.related(columns, rows)
         labels, choices = resource.labels(columns, rows), resource.choices(listing.columns, rows)
-        file_url, actions = self._file_url(ctx), self._actions(ctx, resource, failed)
+        file_url, actions = self.file_url(ctx), self._actions(ctx, resource, failed)
         shown = []
         for row in rows:
             pk = str(row[source.pk])
@@ -617,7 +675,7 @@ class Admin:
                 {"label": label, "url": listing.url(scope=key), "active": key == listing.kept["scope"]}
                 for key, label in (("", "All"), *((one.key, one.label) for one in resource.scopes))
             ] if resource.scopes else [],
-            "headers": self._headers(listing, columns), "rows": shown,
+            "headers": self.headers(listing, columns), "rows": shown,
             "span": len(columns) + 1 + select + dragging, "select": select, "dragging": dragging,
             "drag": listing.url(sort=resource.order) if may_order and not dragging else "",
             "destroy": destroy, "batch_edit": batch_edit, "actions": actions, "exports": exports,
@@ -635,7 +693,7 @@ class Admin:
             "totals": self._totals(listing, columns) if total else [],
             "fix_header": resource.fix_header, "fix": " ".join(map(str, resource.fix_columns)) if any(resource.fix_columns) else "",
             "hotkeys": resource.hotkeys, "sizes": [{"value": n, "selected": n == listing.per_page} for n in listing.sizes],
-            "links": _links(number, last, lambda n: listing.url(page=str(n))),
+            "links": page_links(number, last, lambda n: listing.url(page=str(n))),
             "hierarchy": hierarchy.panel(ctx) if resource.slug == "auth/users" else None,
         }, 422 if failed or quick else 200, manual=resource.slug)
 
@@ -667,7 +725,7 @@ class Admin:
             "title": resource.title, "url": ctx.request.url(path), "error": error, "branches": shown(tree.nest(rows, source.pk)),
             "save": "" if resource.read_only or error else ctx.link("PUT", path), "create": "" if tree.form else create,
             "label": resource.label(tree.switch) if tree.switch else "",
-            "nodes": form.view(None, None, {}, self._file_url(ctx)) if tree.form and create else [],
+            "nodes": form.view(None, None, {}, self.file_url(ctx)) if tree.form and create else [],
             "uploads": bool(form.uploads), "folded": form.folded,
             "icons": tree.form and any(form.kind(item) == "icon" for item in form.inputs),
         }, manual=resource.slug)
@@ -701,7 +759,7 @@ class Admin:
     def _in_heading(view: Row, columns: list[Column]) -> bool:
         return view["look"] == "heading" and any(column.name == view["name"] for column in columns)
 
-    def _headers(self, listing: Listing, columns: list[Column]) -> list[Row]:
+    def headers(self, listing: Listing, columns: list[Column]) -> list[Row]:
         resource, headers = listing.resource, []
         for column in columns:
             field = resource.source.fields.get(column.name)
@@ -770,7 +828,7 @@ class Admin:
                 rows = resource.related(columns, rows)
                 labels = resource.labels(columns, rows)
                 for row in rows:
-                    yield [resource.plain(column, row, labels, self._file_url(ctx)) for column in columns]
+                    yield [resource.plain(column, row, labels, self.file_url(ctx)) for column in columns]
                 if which == "page" or len(rows) < size:
                     return
                 number += 1
@@ -851,7 +909,7 @@ class Admin:
             return Response.json({"reload": True})
         one = request.url(f"/{resource.slug}/{quote(str(pk), safe='')}")
         labels = resource.labels([resource.columns[n]], [now])
-        cell = resource.cell(n, now, labels, resource.choices([n], [now]), self._file_url(ctx), one)
+        cell = resource.cell(n, now, labels, resource.choices([n], [now]), self.file_url(ctx), one)
         return Response.json({"cell": self.look(ctx).views.get_template("cell.html").render(cell=cell)})
 
     def _show(self, ctx: Context, resource: Resource, row: Row) -> Response:
@@ -866,9 +924,10 @@ class Admin:
             "edit": ctx.edit_link(resource, one) if free else "", "id": str(row[resource.source.pk]), "actions": actions,
             "scripts": any(action["cells"] for action in actions),
             "fields": [
-                {"label": c.label or resource.label(c.name), "value": resource.text(c, row, labels, self._file_url(ctx))}
+                {"label": c.label or resource.label(c.name), "value": resource.text(c, row, labels, self.file_url(ctx))}
                 for c in resource.details if c.name not in hidden
             ],
+            "panels": related.view(self, ctx, resource, row, ctx.request.url(one)),
         }, manual=resource.slug + "/show")
 
     def _form(self, ctx: Context, resource: Resource, row: Row | None, errors: dict[str, str] | None = None) -> Response:
@@ -884,7 +943,7 @@ class Admin:
         return self.render(ctx, "form.html", {
             "title": f"{'New' if row is None else 'Edit'} · {resource.title}", "action": ctx.request.url(one),
             "method": "" if row is None else "PUT", "back": ctx.request.url(path),
-            "nodes": form.view(row, raw, errors, self._file_url(ctx)),
+            "nodes": form.view(row, raw, errors, self.file_url(ctx)),
             "error": " ".join(text for name, text in errors.items() if not form.shows(name)),
             "uploads": bool(form.uploads), "folded": form.folded, "after": choices if len(choices) > 1 and not following else [],
             "following": following,
@@ -936,7 +995,7 @@ class Admin:
 
     # Files
 
-    def _file_url(self, ctx: Context) -> Callable[[str], str]:
+    def file_url(self, ctx: Context) -> Callable[[str], str]:
         def url(path: str) -> str:
             if is_link(path):
                 return path
@@ -979,10 +1038,12 @@ class Admin:
             hidden = {item.name for item in resource.form.inputs if resource.form.kind(item) == "password"}
             for action in resource.actions.values():
                 hidden |= {f"{action.key}.{item.name}" for item in action.inputs.inputs if action.inputs.kind(item) == "password"}
+        if isinstance(own := self.pages.get(ctx.request.path.strip("/")), (FormPage, StepsPage)):
+            hidden = own.secrets
         form = ctx.request.query if reads else ctx.request.form
         sent: Row = {}
         for name, values in form.items():
-            if name in ("_token", "_method"):
+            if name in ("_token", "_method", "_state"):
                 continue
             keys = form.get(f"{name}._keys")  # The names in a field with keys and values.
             if keys:
@@ -1050,10 +1111,14 @@ class Admin:
             "title": ctx.settings["title"], "version": __version__, "assets": assets, "csrf": ctx.session.csrf,
             "styles": look.urls("css", assets), "scripts": look.urls("js", assets), "manual": manuals.shown(self, ctx, manual),
             "home": url(), "setting": url("/auth/setting"), "two_factor": url("/auth/two-factor"), "logout": url("/auth/logout"),
-            "user": ctx.user.name if ctx.user else "", "menu": self._menu(ctx) if ctx.user else [],
+            "user": ctx.user.name if ctx.user else "", "avatar": self._avatar(ctx), "menu": self._menu(ctx) if ctx.user else [],
             "notice": ctx.notice, "problem": ctx.problem, "navbar": self._bar(ctx),
         }
         return Response.html(look.views.get_template(view).render(panel=panel, page=page), status)
+
+    def _avatar(self, ctx: Context) -> str:
+        path = ctx.account.get("avatar") if ctx.user and self.storage else None
+        return self.file_url(ctx)(path) if path else ""
 
     def _message(self, ctx: Context, stop: Stop) -> Response:
         return self.render(ctx, "message.html", {"title": stop.title, "text": stop.text}, stop.status)
@@ -1084,18 +1149,3 @@ def _sum(value: Any, kind: str) -> str:
         return str(int(value or 0))
     whole_part, _, digits = f"{Decimal(str(value or 0)):.6f}".partition(".")
     return f"{whole_part}.{digits.rstrip('0').ljust(2, '0')}"
-
-
-def _links(number: int, last: int, url: Callable[[int], str]) -> list[Row]:
-    """Previous, the pages around the current one, and next."""
-    if last < 2:
-        return []
-    shown = sorted({1, last, *range(max(1, number - 2), min(last, number + 2) + 1)})
-    links = [{"label": "‹", "url": url(number - 1) if number > 1 else "", "active": False}]
-    previous = 0
-    for n in shown:
-        if n - previous > 1:
-            links.append({"label": "…", "url": "", "active": False})
-        links.append({"label": str(n), "url": url(n), "active": n == number})
-        previous = n
-    return [*links, {"label": "›", "url": url(number + 1) if number < last else "", "active": False}]

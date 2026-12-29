@@ -1,8 +1,10 @@
 import extras
 import forms
+import looks
 import notes
 import pages
 import tasks
+from project.shop import models
 from project.shop.models import Category, Comment, Event, Note, Post, Shelf, Tag, Task
 from super_admin.contrib.django import panel
 
@@ -19,4 +21,5 @@ admin.resource(Event, form=forms.event_form(), list=["id", "name", "cover", "gui
 tasks.add(admin, Task)
 pages.add(admin, Shelf, slug="shelves", title="Shelves")
 notes.add(admin, Note, Tag)
+looks.add(admin, models)
 extras.add(admin, "shop")

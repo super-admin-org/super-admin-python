@@ -331,6 +331,9 @@ class LogViewer:
         self.rules.append((_rule(pattern), Fix(title, cause, steps, commands)))
         return self
 
+    title = "Log viewer"
+    description = "Shows log files, sums up their errors and suggests how to solve them."
+
     def register(self, admin: Admin) -> None:
         permission = ("Log viewer", "ext.log-viewer", "/logs\r\n/logs/*")
         admin.tool(Tool("logs", "Log viewer", "icon-exclamation-triangle", self._open, permission))
